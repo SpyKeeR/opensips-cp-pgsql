@@ -7,7 +7,7 @@
 	
 	require_once("../../../../config/tools/".$branch."/".$module_id."/db.inc.php");
 	require_once("../../../../config/db.inc.php");
-	require_once("../../../../web/common/cfg_comm.pgp");
+	require_once("../../../../web/common/cfg_comm.php");
 
 	session_load_from_tool($module_id);
 	if (file_exists("../../../../config/tools/".$branch."/".$module_id."/tviewer.inc.php"))
@@ -34,7 +34,7 @@
                 $config->db_pass = $custom_config[$module_id]['db_pass'];
                 $config->db_name = $custom_config[$module_id]['db_name'];
 		if (isset($config->db_port) && is_int((int)$config->db_port) && 1 < $config->db_port && $config->db_port < 65535) {
-			$config->db_host = $config->db_host.":".$config->db_port;
+			$config->db_host = $config->db_host.";port=".$config->db_port;
 		}
         }
 
@@ -72,8 +72,8 @@
 	$sLimit = "";
 	if ( isset( $_GET['iDisplayStart'] ) && $_GET['iDisplayLength'] != '-1' )
 	{
-		$sLimit = "LIMIT ".mysql_real_escape_string( $_GET['iDisplayLength'] ).
-			" OFFSET ".mysql_real_escape_string( $_GET['iDisplayStart'] );
+		$sLimit = "LIMIT ".intval( $_GET['iDisplayLength'] ).
+			" OFFSET ".intval( $_GET['iDisplayStart'] );
 	}
 	
 	
@@ -88,8 +88,10 @@
 		{
 			if ( $_GET[ 'bSortable_'.intval($_GET['iSortCol_'.$i]) ] == "true" )
 			{
+				/* a sort direction is syntax, not a value: it cannot be bound, so whitelist it */
+				$sSortDir = strtoupper( $_GET['sSortDir_'.$i] ) == "DESC" ? "DESC" : "ASC";
 				$sOrder .= "\"".$aColumns[ intval( $_GET['iSortCol_'.$i] ) ]."\" ".
-				 	mysql_real_escape_string( $_GET['sSortDir_'.$i] ) .", ";
+				 	$sSortDir .", ";
 			}
 		}
 		
@@ -108,12 +110,14 @@
 	 * on very large tables, and MySQL's regex functionality is very limited
 	 */
 	$sWhere = "";
+	$aWhereBind = array();
 	if ( isset($_GET['sSearch']) && $_GET['sSearch'] != "" )
 	{
 		$sWhere = "WHERE (";
 		for ( $i=0 ; $i<count($aColumns) ; $i++ )
 		{
-			$sWhere .= "\"".$aColumns[$i]."\" LIKE '%".mysql_real_escape_string( $_GET['sSearch'] )."%' OR ";
+			$sWhere .= "\"".$aColumns[$i]."\" LIKE ? OR ";
+			$aWhereBind[] = '%'.$_GET['sSearch'].'%';
 		}
 		$sWhere = substr_replace( $sWhere, "", -3 );
 		$sWhere .= ')';
@@ -132,7 +136,8 @@
 			{
 				$sWhere .= " AND ";
 			}
-			$sWhere .= "\"".$aColumns[$i]."\" LIKE '%".mysql_real_escape_string($_GET[$aColumns[$i]])."%' ";
+			$sWhere .= "\"".$aColumns[$i]."\" LIKE ? ";
+			$aWhereBind[] = '%'.$_GET[$aColumns[$i]].'%';
 		}
 	}
 	
@@ -142,31 +147,42 @@
 	 * Get data to display
 	 */
 	$sQuery = "
-		SELECT SQL_CALC_FOUND_ROWS ".implode(",",$aColumns)." 
+		SELECT ".implode(",",$aColumns)."
 		FROM   $sTable
 		$sWhere
 		$sOrder
 		$sLimit
 		";
 
-	$rResult = $link->query( $sQuery );
-	if($rResult === false) {
+	$stm = $link->prepare( $sQuery );
+	if($stm === false) {
 		fatal_error( 'SQL Error: ' . $link->errorInfo()[2] );
+	}
+	if($stm->execute( $aWhereBind ) === false) {
+		fatal_error( 'SQL Error: ' . $stm->errorInfo()[2] );
 	}
 
-	$rResult = $rResult->fetchAll(PDO::FETCH_ASSOC);
-	
-	
-	/* Data set length after filtering */
+	$rResult = $stm->fetchAll(PDO::FETCH_ASSOC);
+
+
+	/* Data set length after filtering
+	 * SQL_CALC_FOUND_ROWS/FOUND_ROWS() are MySQL-only, so count the filtered
+	 * rows with a second query reusing the same WHERE clause and parameters
+	 */
 	$sQuery = "
-		SELECT FOUND_ROWS()
+		SELECT COUNT(*)
+		FROM   $sTable
+		$sWhere
 	";
-	$rResultFilterTotal = $link->query( $sQuery );
-	if($rResultFilterTotal === false) {
+	$stm = $link->prepare( $sQuery );
+	if($stm === false) {
 		fatal_error( 'SQL Error: ' . $link->errorInfo()[2] );
 	}
-	
-	$iFilteredTotal = $rResultFilterTotal->fetchColumn(0);
+	if($stm->execute( $aWhereBind ) === false) {
+		fatal_error( 'SQL Error: ' . $stm->errorInfo()[2] );
+	}
+
+	$iFilteredTotal = $stm->fetchColumn(0);
 	
 	/* Total data set length */
 	$sQuery = "
@@ -199,10 +215,13 @@
 			if ( $aColumns[$j] != ' ')
 			{
 				if ($custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['type'] == "combo" && $custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_table'] != NULL){
-					$query = "select ".$custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_display_col'] ." from ".$custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_table'] ." where ".$custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_value_col'] ." = '".$rResult[$i][ $aColumns[$j] ]."'";
-					$translated_value = $link->query( $query );
-					if($translated_value) {
+					$query = "select ".$custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_display_col'] ." from ".$custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_table'] ." where ".$custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_value_col'] ." = ?";
+					$translated_value = $link->prepare( $query );
+					if($translated_value === false) {
          					fatal_error( 'SQL Error: ' . $link->errorInfo()[2] );
+        				}
+					if($translated_value->execute( array($rResult[$i][ $aColumns[$j] ]) ) === false) {
+         					fatal_error( 'SQL Error: ' . $translated_value->errorInfo()[2] );
         				}
 					$row[] = $translated_value->fetchColumn(0);
 				} else if (isset($custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_default_values']) && is_array($custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_default_values']) && count($custom_config[$module_id]['custom_table_column_defs'][$aColumns[$j]]['combo_default_values'])){

@@ -111,7 +111,12 @@ if ($export == "Export") {
 	$cdr_field = $_SESSION['cdrviewer_search_cdr_field'];
 
 
-	if (($cdr_field!="") && ($search_regexp!="")) $sql_search.=" and ".$cdr_field.' like "%'.$search_regexp.'%"' ;
+	$sql_search_vals = array();
+
+	if (($cdr_field!="") && ($search_regexp!="")) {
+		$sql_search.=" and ".$cdr_field.' like ?' ;
+		array_push( $sql_search_vals, '%'.$search_regexp.'%');
+	}
 
 
 	$search_start=$_SESSION['cdrviewer_search_start'];
@@ -130,7 +135,7 @@ if ($export == "Export") {
 				exit();
 			}
 		});
-		cdr_put_to_download($search_start,$search_end,$sql_search,"cdr-temp.csv");
+		cdr_put_to_download($search_start,$search_end,$sql_search,"cdr-temp.csv",$sql_search_vals);
 	}
 	exit();
 }

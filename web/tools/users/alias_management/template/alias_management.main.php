@@ -276,7 +276,7 @@ if (($search_atype=='ANY') || ($search_atype=='')) {
         }
         $start_limit=($page-1)*$res;
         if ($start_limit==0) $sql_command.=" order by id asc limit ".$res;
-        else $sql_command.=" limit ".$res." order by id asc OFFSET " . $start_limit;
+        else $sql_command.=" order by id asc limit ".$res." OFFSET " . $start_limit;
 	$stm = $link->prepare("select * ".$sql_command);
 	if ($stm === FALSE)
 		die('Failed to issue query, error message : ' . print_r($link->errorInfo(), true));

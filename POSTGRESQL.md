@@ -89,6 +89,102 @@ des commentaires, pas du SQL : ils sont laissés intacts.
 
 ---
 
+## C. Syntaxes MySQL sans équivalent direct
+
+### C.1 `ON DUPLICATE KEY UPDATE` → `ON CONFLICT … DO UPDATE`
+
+Point non évident : la forme MySQL répète les `?` dans la clause `UPDATE`, d'où le
+`execute(array_merge($values, $values))`. `DO UPDATE SET col = EXCLUDED.col` ne rebinde
+rien, donc **le doublement des paramètres doit disparaître en même temps**, sinon
+`execute()` échoue sur le nombre de paramètres.
+
+| Fichier | Ligne | Cible du conflit | Correction | Ticket | Amont |
+|---|---|---|---|---|---|
+| `web/tools/admin/boxes_config/boxes_config.php` | 68, 74 | `(id)` | `SET "col"=EXCLUDED."col"` ; `array_merge` retiré ; `;` parasite en fin de `$update_query` retiré | [#309](https://github.com/OpenSIPS/opensips-cp/issues/309) | adapté |
+| `web/tools/admin/boxes_config/system_config.php` | 66, 71 | `(assoc_id)` | idem | [#309](https://github.com/OpenSIPS/opensips-cp/issues/309) | adapté |
+| `web/tools/admin/tools_config/tools_config.php` | 82, 87 | `(module, param, box_id)` | `SET value=EXCLUDED.value` ; 3 paramètres liés au lieu de 6 | [#309](https://github.com/OpenSIPS/opensips-cp/issues/309) | adapté |
+
+Le terminateur de la liste `SET` (`"id"=EXCLUDED."id"`, `"assoc_id"=EXCLUDED."assoc_id"`)
+est une affectation sans effet : elle réécrit la colonne du conflit avec sa propre valeur.
+Elle est conservée pour garantir que le `SET` n'est jamais vide, comme le faisait le
+`\`id\`=?` d'origine.
+
+`tools_config.php:82` n'inclut pas `box_id` dans la liste de colonnes : PostgreSQL infère
+l'index unique à partir des colonnes citées dans `ON CONFLICT`, indépendamment des
+colonnes insérées, et la ligne prend `box_id = ''` par défaut. Le comportement est correct.
+
+### C.2 `REPLACE INTO` → `INSERT … ON CONFLICT … DO UPDATE`
+
+| Fichier | Ligne | Cible du conflit | Amont |
+|---|---|---|---|
+| `web/tools/admin/tools_config/tools_config.php` | 102 | `(module, param, box_id)` | adapté |
+| `web/tools/system/smonitor/statistics.php` | 111 | `(name, tool, box_id)`, contrainte ajoutée en A | adapté |
+
+Changement de comportement assumé : `REPLACE` faisait DELETE + INSERT, donc réattribuait
+un nouvel `id`. `ON CONFLICT DO UPDATE` conserve l'`id` existant — ce qui est préférable,
+`ocp_monitored_stats` et `ocp_monitoring_stats` référençant la statistique par son nom
+composé (`statistics.php:133-147`).
+
+### C.3 `web/common/tools/tviewer/lib/data_loader.php`
+
+Ce fichier cumulait des défauts qui le rendaient inopérant sur **n'importe quelle** base.
+
+| Ligne | Problème | Correction | Amont |
+|---|---|---|---|
+| 10 | `require_once(".../cfg_comm.pgp")` — le fichier n'existe pas (`.php`) → fatal error inconditionnelle | Extension corrigée | oui |
+| 37 | `$db_host.":".$db_port` → DSN PDO invalide ; la forme attendue est `;port=` (cf. `config/db.inc.php:44`) | `";port="` | oui |
+| 75-76 | `mysql_real_escape_string()` sur `LIMIT`/`OFFSET` — fonction **supprimée en PHP 7** | `intval()` | oui |
+| 92 | idem sur la direction de tri | Liste blanche stricte `ASC`/`DESC` : une direction est de la syntaxe, pas une valeur, elle ne peut pas être liée | oui |
+| 116, 135 | idem sur les motifs `LIKE`, concaténés dans le SQL | Placeholders `?` avec `$aWhereBind[]` | oui |
+| 145 | `SELECT SQL_CALC_FOUND_ROWS` — MySQL uniquement | Retiré | adapté |
+| 162 | `SELECT FOUND_ROWS()` — MySQL uniquement, sans équivalent PostgreSQL | Second `SELECT COUNT(*)` réutilisant le même `WHERE` et les mêmes paramètres liés | adapté |
+| 152, 164, 176 | `query()` sur du SQL désormais paramétré | `prepare()` + `execute($aWhereBind)` | oui |
+| 202 | Requête combo avec la valeur interpolée → injection SQL | Paramètre lié | oui |
+| 204 | `if($translated_value)` — test **inversé** : déclenchait `fatal_error` en cas de succès | `=== false` | oui |
+
+Les identifiants (`$aColumns`, `$sTable`, `$sIndexColumn`) proviennent de
+`$custom_config[…]['custom_table_column_defs']` (L.21-24), donc de la configuration et non
+de l'entrée utilisateur : ils restent concaténés, délimités par des guillemets doubles.
+
+### C.4 Autres syntaxes MySQL bloquantes
+
+| Fichier | Ligne | Problème | Correction | Amont |
+|---|---|---|---|---|
+| `web/tools/system/dashboard/dashboard.php` | 343 | `INSERT INTO t () VALUES ()` — MySQL uniquement | `INSERT INTO t DEFAULT VALUES` | adapté |
+| `web/tools/system/dashboard/dashboard.php` | 353, 363 | `select max(id)` puis `$resultset[0]["max(id)"]` : PostgreSQL nomme la colonne `max`, la lecture renvoie `null` et l'`UPDATE` L.374 cible `id = NULL` | Alias `as max_id` des deux côtés | oui |
+| `web/tools/system/dashboard/dashboard.php` | 379 | `$panel_name` n'est jamais assigné dans ce bloc → nom `NULL` pour tout panneau cloné. Les deux sites frères (L.309, L.429) utilisent bien `$_POST['panel_name']`, et `template/dashboard.clone.php:32` génère ce champ | `$_POST['panel_name']` | oui |
+| `web/tools/system/cdrviewer/template/dashboard_widgets/cdr_widget.php` | 44-47 | `curdate()`, et `interval 1 day` sans délimiteurs | `CURRENT_DATE`, `INTERVAL '1 day'` | adapté |
+| `web/tools/system/cdrviewer/template/dashboard_widgets/cdr_widget.php` | 51-55 | `$rows[n]['count(*)']` : PostgreSQL nomme la colonne `count` | `count(*) as cnt` + `$rows[n]['cnt']` | oui |
+| `web/tools/system/cdrviewer/lib/functions.inc.php` | 109, 111 | `DATE_SUB(?, INTERVAL n SECOND)` — MySQL uniquement | `?::timestamp - INTERVAL 'n second'` | adapté |
+| `web/tools/system/cdrviewer/cdrviewer.php` | 114 | `like "%…%"` : PostgreSQL lit `"…"` comme un **identifiant** → `ERROR: column "%x%" does not exist`. Doublé d'une injection SQL sur une valeur issue de `$_SESSION` | Paramètre lié. `cdr_put_to_download()` concaténait `$sql_search` sans canal pour les valeurs (`lib/functions.inc.php:216`) : un 5ᵉ paramètre optionnel `$sql_search_vals` a été ajouté, ce qui aligne l'export sur le template principal (`template/cdrviewer.main.php:52-58`) | oui |
+
+### C.5 `LIMIT` / `OFFSET` malformés
+
+Ces requêtes sont cassées sur **les deux** moteurs, pas seulement PostgreSQL.
+
+| Fichier | Ligne | Problème | Amont |
+|---|---|---|---|
+| `web/tools/admin/boxes_config/template/boxes_config.main.php` | 85-87 | `" OFFSET n"` concaténé **après** le `;` de fin de requête → SQL invalide dès la page 2 | oui |
+| `web/tools/admin/boxes_config/template/system_config.main.php` | 82-84 | idem | oui |
+| `web/tools/admin/db_config/template/db_config.main.php` | 74-76 | idem | oui |
+| `web/tools/users/alias_management/template/alias_management.main.php` | 279 | `limit … order by … OFFSET` : clauses dans le désordre | oui |
+| `web/tools/system/rtpengine/rtpengine.php` | 241 | `LIKE %` sans motif délimité | oui |
+| `web/tools/system/rtpproxy/rtpproxy.php` | 253 | idem | oui |
+
+Les formes correctes `LIKE '%'` existaient déjà dans les templates correspondants
+(`rtpengine.main.php:76`, `rtpproxy.main.php:77`).
+
+### Vérification
+
+`php -l` sur les 15 fichiers modifiés. Parcours fonctionnel : Boxes Config (édition,
+ajout, page 2), System Config, DB Config, Tools Config (global et par box), Dashboard
+(ajout **et clonage** de panneau), SMonitor (ajout puis modification d'une statistique
+custom), CDR Viewer (recherche et export CSV), widget CDR du dashboard, Alias Management
+(page 2), RTPProxy/RTPEngine (suppression sans socket), et un module tviewer
+(`system/tls_mgm`) en exerçant tri, pagination et recherche.
+
+---
+
 ## Défauts identifiés, non corrigés
 
 Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.

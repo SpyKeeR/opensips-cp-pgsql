@@ -108,7 +108,7 @@ if ($action == "add_modify_statistic") {
 
 	$input = json_encode($form_input);
 	
-	$sql = "REPLACE INTO ocp_extra_stats (\"name\", \"input\", \"tool\", \"class\", box_id) VALUES (?,?,?,?,?);";
+	$sql = "INSERT INTO ocp_extra_stats (\"name\", \"input\", \"tool\", \"class\", box_id) VALUES (?,?,?,?,?) ON CONFLICT (\"name\", \"tool\", box_id) DO UPDATE SET \"input\"=EXCLUDED.\"input\", \"class\"=EXCLUDED.\"class\";";
 		$stm = $link->prepare($sql);
 		if ($stm === false) {
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));

@@ -238,7 +238,7 @@ if ($action=="search")
 		$qvalues = array();
 
 		if($rtpengine_sock =="") { 
-			$query .= " AND socket LIKE %";
+			$query .= " AND socket LIKE '%'";
 		}else {
 			$query .= " AND socket LIKE ?"; 
 			$qvalues[] = "%" . $rtpengine_sock . "%";

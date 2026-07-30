@@ -40,19 +40,19 @@ class cdr_widget extends widget
     session_load_from_tool("cdrviewer");
 		require(__DIR__."/../../lib/db_connect.php");
 		$cdr_table = get_settings_value_from_tool("cdr_table", "cdrviewer");
-    $sql = "select count(*) from ".$cdr_table. " union all ".
-      "select count(*) from ".$cdr_table." where time > curdate() union all ".
-      "select count(*) from ".$cdr_table." where time > curdate() - interval 1 day and time < now() - interval 1 day union all ".
-      "select count(*) from ".$cdr_table." where time < NOW() and time > NOW() - interval 1 week union all ".
-      "select count(*) from ".$cdr_table." where time < NOW() - interval 1 week and time > NOW() - interval 2 week;";
+    $sql = "select count(*) as cnt from ".$cdr_table. " union all ".
+      "select count(*) as cnt from ".$cdr_table." where time > CURRENT_DATE union all ".
+      "select count(*) as cnt from ".$cdr_table." where time > CURRENT_DATE - INTERVAL '1 day' and time < NOW() - INTERVAL '1 day' union all ".
+      "select count(*) as cnt from ".$cdr_table." where time < NOW() and time > NOW() - INTERVAL '1 week' union all ".
+      "select count(*) as cnt from ".$cdr_table." where time < NOW() - INTERVAL '1 week' and time > NOW() - INTERVAL '2 week';";
 		$stm = $link->prepare($sql);
 		$stm->execute();
 		$rows = $stm->fetchAll(PDO::FETCH_ASSOC);
-		$this->total_cdrs = $rows[0]['count(*)'];
-		$this->today_cdrs = $rows[1]['count(*)'];
-		$this->yesterday_cdrs = $rows[2]['count(*)'];
-		$this->last_week_cdrs = $rows[3]['count(*)'];
-		$this->prev_week_cdrs = $rows[4]['count(*)'];
+		$this->total_cdrs = $rows[0]['cnt'];
+		$this->today_cdrs = $rows[1]['cnt'];
+		$this->yesterday_cdrs = $rows[2]['cnt'];
+		$this->last_week_cdrs = $rows[3]['cnt'];
+		$this->prev_week_cdrs = $rows[4]['cnt'];
 	}
 
 	public static function new_form($params = null) { 
