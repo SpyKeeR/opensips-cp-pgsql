@@ -254,6 +254,42 @@ SIP Trace.
 
 ---
 
+## F. Purge MySQL
+
+PostgreSQL étant la cible unique, les traces de MySQL sont retirées. **Aucun de ces
+changements n'est proposable en amont** — le projet amont reste MySQL-first.
+
+| Fichier | Ligne | Changement |
+|---|---|---|
+| `config/db.inc.php` | 26-27 | `db_driver = "pgsql"` (était `"mysql"`) ; commentaire ajusté |
+| `config/db.inc.php` | 47 | Attribut d'exemple `PDO::MYSQL_ATTR_LOCAL_INFILE` → `PDO::ATTR_PERSISTENT`, la constante MySQL n'existant pas sous le pilote pgsql |
+| `web/tools/system/cdrviewer/lib/functions.inc.php` | 220-221 | Bloc `if (db_driver == "mysql") setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false)` supprimé |
+| `config/db_schema.mysql` | — | Supprimé |
+| `config/tools/system/{callcenter,config,smpp,sockets_mgm,tcp_mgm,tls_mgm,uac_registrant}/db.inc.php`, `web/common/tools/tviewer/samples/db.inc.php` | 27-28 | Ligne d'exemple commentée `['db_driver'] = "mysql"` → `"pgsql"` (8 fichiers) |
+| `INSTALL` | 10 | « A DB server (mysql/postgres/sqlite/oracle etc) » → PostgreSQL uniquement |
+| `INSTALL` | 63-64 | `php-mysql` → `php-pgsql` (Debian et RedHat) |
+| `INSTALL` | 88-92 | Variante `mysql -Dopensips` retirée ; la commande `psql` restante inclut `-v ON_ERROR_STOP=1`, sans quoi les erreurs du schéma passent inaperçues |
+| `web/common/tools/tviewer/lib/data_loader.php` | 110 | Commentaire hérité de DataTables affirmant que « MySQL's regex functionality is very limited » : clause retirée |
+
+### Ce qui n'a délibérément pas été touché
+
+- **`ChangeLog`** — c'est un historique de versions ; le réécrire serait factuellement faux.
+- **Les 16 lignes `//$config->db_pass_<outil> = "mysql";`** (`config/tools/*/db.inc.php`) :
+  ce sont des exemples de **mot de passe** dont la valeur est la chaîne `mysql`, pas des
+  références au pilote. Les modifier n'aurait aucun sens sémantique.
+- **`$config->db_driver`** subsiste comme variable : elle alimente le DSN PDO
+  (`web/db_connect.php:27` et ses ~30 copies). Plus aucun code ne branche dessus.
+- Le commentaire `data_loader.php:169` mentionne MySQL, mais c'est précisément son objet :
+  il explique pourquoi `SQL_CALC_FOUND_ROWS` a été remplacé.
+
+### Vérification
+
+Hors `ChangeLog` et hors les 16 mots de passe d'exemple, plus aucune occurrence de
+`mysql`. `grep -rn "db_driver ==" web/ config/` ne remonte plus rien. L'application doit
+démarrer avec un `config/db.inc.php` non modifié par l'installateur.
+
+---
+
 ## Défauts identifiés, non corrigés
 
 Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.

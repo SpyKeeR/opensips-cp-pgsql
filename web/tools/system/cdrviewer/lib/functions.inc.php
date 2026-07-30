@@ -217,8 +217,6 @@ function cdr_put_to_download($start_time , $end_time , $sql_search , $outfile, $
 		$sql.=  $sql_search  ;
 		$sql_vals = array_merge($sql_vals, $sql_search_vals);
 	}
-	if ($config->db_driver == "mysql")
-		$link->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
 	if (isset($cdr_export_time_limit))
 		set_time_limit ($cdr_export_time_limit);
 
