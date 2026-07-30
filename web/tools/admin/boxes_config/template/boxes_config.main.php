@@ -102,15 +102,21 @@ else
 
 		$edit_tools_link = '<a href="'.$page_name.'?action=edit_tools&id='.$resultset[$i]['id'].'"><img src="../../../images/share/access.png" border="0"></a>';
 
+		//details is a read-only view, so it is offered to read-only users too
+		$details_link = '<a href="'.$page_name.'?action=details&box_id='.$resultset[$i]['id'].'"><img src="../../../images/share/details.png" border="0"></a>';
+
 		if(!$_SESSION['read_only']){
 			$edit_link = '<a href="'.$page_name.'?action=edit_tools&box_id='.$resultset[$i]['id'].'"><img src="../../../images/share/edit.png" border="0"></a>';
-			$details_link = '<a href="'.$page_name.'?action=details&box_id='.$resultset[$i]['id'].'"><img src="../../../images/share/details.png" border="0"></a>';
 			$delete_link='<a href="'.$page_name.'?action=delete&box_id='.$resultset[$i]['id'].'"onclick="return confirmDelete()"><img src="../../../images/share/delete.png" border="0"></a>';
 		}
+
+		//a box may carry an assoc_id with no matching system, starting with the schema default of -1
+		$system_id = $resultset[$i]['assoc_id'];
+		$system_name = isset($systems[$system_id]) ? $systems[$system_id]['name'] : '';
 ?>
  <tr>
   <td class="<?=$row_style?>">&nbsp;<?php print $resultset[$i]['name']?></td>
-  <td class="<?=$row_style?>">&nbsp;<?php print $systems[$resultset[$i]['assoc_id']]['name']?></td>
+  <td class="<?=$row_style?>">&nbsp;<?php print $system_name?></td>
   <td class="<?=$row_style?>">&nbsp;<?php print $resultset[$i]['mi_conn']?></td>
   <td class="<?=$row_style?>">&nbsp;<?php print $resultset[$i]['desc']?></td>
 <?php

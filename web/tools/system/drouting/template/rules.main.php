@@ -78,7 +78,7 @@
 			  //a bound value carries no SQL quoting of its own
 			  array_push( $sql_vals, "(^".$id."$)|(^".$id."[,;|])|([,;|]".$id."[,;|])|([,;|]".$id."$)");
                          }
- $search_attributes=$_SESSION['rules_search_attrs'];
+ $search_attrs=$_SESSION['rules_search_attrs'];
  if ($search_attrs!="") {
          $sql_search.=" and attrs ilike ?";
          array_push( $sql_vals, "%".$search_attrs."%");

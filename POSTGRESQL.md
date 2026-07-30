@@ -290,6 +290,55 @@ démarrer avec un `config/db.inc.php` non modifié par l'installateur.
 
 ---
 
+## D. Compatibilité PHP 8.2
+
+Chaque avertissement est traité par sa **cause** — colonne absente, variable non
+initialisée, nom de variable erroné. Aucun `@` ni `isset()` défensif n'a été ajouté pour
+masquer un symptôme.
+
+| Fichier | Ligne | Problème | Correction | Amont |
+|---|---|---|---|---|
+| `config/boxes.load.php` | 41, 53 | `Undefined array key "name"` sur chaque chargement de page, et `$_SESSION['boxes']` empoisonné pour toute l'interface | **Aucun changement PHP** : la cause était l'absence de la colonne dans le schéma, corrigée en A.3. Les 9 clés de `$config->boxes` (`config/tools/admin/boxes_config/settings.inc.php`) correspondent maintenant toutes à une colonne réelle | oui |
+| `web/tools/admin/boxes_config/template/boxes_config.main.php` | 112 | idem, lecture directe de la colonne | idem, résolu par A.3 | oui |
+| `web/tools/admin/boxes_config/template/boxes_config.main.php` | 113 | `$systems[$resultset[$i]['assoc_id']]['name']` : une box dont l'`assoc_id` ne correspond à aucun système donne `Undefined array key` puis `null['name']`. Cas atteignable dès l'origine — le schéma déclare `assoc_id integer DEFAULT '-1'`, valeur qui n'a jamais de système correspondant | Résolution de l'`assoc_id` extraite avant le rendu, avec un `isset()` sur l'existence du système et repli sur chaîne vide | oui |
+| `web/tools/admin/boxes_config/template/boxes_config.main.php` | 105-119 | `$details_link` n'est assigné que dans `if(!$_SESSION['read_only'])` mais affiché **inconditionnellement** L.119 → `Undefined variable` pour tout compte read-only. `$edit_link` et `$delete_link` (L.121-122) sont eux bien dans le bloc conditionnel | L'assignation de `$details_link` sort du bloc : « détails » est une vue en lecture seule, donc légitime pour un compte read-only. L'incohérence était dans la structure, pas dans l'intention | oui |
+| `web/tools/system/drouting/template/rules.main.php` | 81 | `$search_attributes` est assigné, mais les lignes 82 et 84 lisent `$search_attrs` : `Undefined variable`, et le filtre sur les attributs **ne s'applique jamais** | Variable renommée `$search_attrs`, conformément à la clé de session `rules_search_attrs` et à la forme correcte de `template/gateways.main.php:69` | oui |
+| `web/tools/system/rtpengine/rtpengine.php` | 269 | `print $result;` — `$result` n'est jamais assigné dans ce fichier ; reliquat mort | Ligne supprimée | oui |
+| `web/tools/system/rtpproxy/rtpproxy.php` | 281 | idem | Ligne supprimée | oui |
+
+### Passe runtime restant à faire
+
+Les corrections ci-dessus couvrent les avertissements dont la cause est **établie par
+analyse statique**. La passe runtime prévue n'a pas pu être exécutée dans
+l'environnement de développement (pas de serveur PostgreSQL ni d'Apache disponible) :
+elle reste à faire sur la machine Debian cible.
+
+```apache
+# vhost de test
+php_value error_reporting E_ALL
+php_flag display_errors On
+```
+
+Parcourir l'intégralité de l'interface **en compte admin puis en compte read-only**, et
+vérifier que le log Apache est exempt de `PHP Warning` et `PHP Deprecated`. Les zones à
+surveiller en priorité, car elles lisent `$_POST[$attr]` en boucle sur des clés issues de
+la configuration :
+
+- `web/tools/admin/boxes_config/boxes_config.php:56` et `:143`
+- `web/tools/admin/boxes_config/system_config.php:55` et `:135`
+- `web/tools/admin/tools_config/tools_config.php:87` et `:107`
+
+Un champ de type `checklist` dont aucune case n'est cochée ne poste rien : c'est le cas de
+figure le plus susceptible de produire un `Undefined array key` résiduel.
+
+### Vérification
+
+`php -l` sur les 4 fichiers modifiés. Les variables `$search_*` ont été auditées dans
+l'ensemble de `web/` : plus aucune n'est assignée sans être relue, ce qui était la
+signature du défaut de `rules.main.php:81`.
+
+---
+
 ## Défauts identifiés, non corrigés
 
 Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.
@@ -303,3 +352,23 @@ Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.
 - Types laxistes hérités de la conversion : `text` partout au lieu des `varchar(N)`
   d'origine, `smonitcharts` déclarée `NULL` alors que MySQL la veut `NOT NULL`,
   `ocp_db_config` avec des `DEFAULT ''` sur des colonnes que MySQL laisse sans défaut.
+- `ocp_extra_stats.box_id` est `integer DEFAULT NULL` : une ligne à `box_id IS NULL`
+  échapperait à la contrainte `UNIQUE (name, tool, box_id)` ajoutée en A.6, PostgreSQL
+  traitant les NULL comme distincts. Sans effet en pratique
+  (`smonitor/statistics.php:117` fournit toujours `$_SESSION['box_id']`), mais
+  `UNIQUE NULLS NOT DISTINCT` serait plus strict — au prix de la portabilité amont.
+
+### Code
+
+- `web/tools/system/drouting/rules.php:274` — `routeid='".$search_routeid."'` concaténé :
+  injection SQL, et littéral de type chaîne comparé à une colonne entière.
+- Comparaisons `=` sur `username` / `domain` (authentification, gestion des utilisateurs,
+  drouting/groups) : MySQL les résolvait sans tenir compte de la casse via sa collation,
+  PostgreSQL non. Le comportement change donc pour ces écrans. **Hors périmètre** : le code
+  d'authentification est explicitement exclu, et modifier la sémantique de `=` sur des URI
+  SIP est une décision fonctionnelle distincte du portage.
+- `web/common/tools/tviewer/lib/data_loader.php` reste sans échappement d'identifiant
+  vérifié : `$aColumns` et `$sTable` viennent de la configuration (`tviewer.inc.php`), pas
+  de l'utilisateur, mais aucune validation ne le garantit structurellement.
+- Les ~30 copies de `lib/db_connect.php` dupliquent le même code de connexion PDO. Aucune
+  incidence PostgreSQL, mais toute évolution du DSN doit être répétée 30 fois.

@@ -266,7 +266,6 @@ if ($action=="search")
 			if ($stm->execute($qvalues) === false)
 				die('Failed to issue query, error message : ' . print_r($stm->errorInfo(), true));
 		}
-		print $result;
 	}
 }
 ##############
