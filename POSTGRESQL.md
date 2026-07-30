@@ -59,6 +59,36 @@ bruyamment.
 
 ---
 
+## B. Backticks dans les requêtes SQL du code PHP
+
+Le backtick est le délimiteur d'identifiant de MySQL ; PostgreSQL utilise le guillemet
+double, qui est le délimiteur du standard SQL. Les 19 occurrences ont été converties.
+Là où le SQL est dans une chaîne PHP entre guillemets doubles, les guillemets doubles SQL
+sont échappés (`"\"".$attr."\""`).
+
+À noter que `order` (table `ocp_dashboard`) est un **mot réservé** : son délimitage n'est
+pas cosmétique, il est obligatoire sur les deux moteurs.
+
+| Fichier | Ligne | Identifiants concernés | Amont |
+|---|---|---|---|
+| `web/common/cfg_comm.php` | 249 | `name`, `order` | oui |
+| `web/tools/system/dashboard/dashboard.php` | 303, 374 | `name`, `order` | oui |
+| `web/tools/system/dashboard/template/dashboard.edit_panel.php` | 68 | `name`, `order` | oui |
+| `web/tools/system/dashboard/template/functions.inc.php` | 33-38 | `order` (×6, `UPDATE … CASE WHEN`) | oui |
+| `web/tools/admin/boxes_config/boxes_config.php` | 57, 58, 64, 142 | noms de colonnes construits dynamiquement depuis `$config->boxes` | oui |
+| `web/tools/admin/boxes_config/system_config.php` | 56, 57, 62, 134 | idem depuis `$config->systems` | oui |
+| `web/tools/system/smonitor/statistics.php` | 111, 159 | `name`, `input`, `tool`, `class` | oui |
+| `web/common/tools/tviewer/lib/data_loader.php` | 91, 116, 135, 173 | colonnes issues de `custom_table_column_defs` | oui |
+
+Les backticks de `web/common/charting/*.php` sont des littéraux de gabarit JavaScript et
+des commentaires, pas du SQL : ils sont laissés intacts.
+
+### Vérification
+
+`php -l` sur les 8 fichiers, et plus aucun backtick hors `web/common/charting/`.
+
+---
+
 ## Défauts identifiés, non corrigés
 
 Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.

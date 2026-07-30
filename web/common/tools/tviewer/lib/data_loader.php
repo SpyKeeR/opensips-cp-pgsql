@@ -88,7 +88,7 @@
 		{
 			if ( $_GET[ 'bSortable_'.intval($_GET['iSortCol_'.$i]) ] == "true" )
 			{
-				$sOrder .= "`".$aColumns[ intval( $_GET['iSortCol_'.$i] ) ]."` ".
+				$sOrder .= "\"".$aColumns[ intval( $_GET['iSortCol_'.$i] ) ]."\" ".
 				 	mysql_real_escape_string( $_GET['sSortDir_'.$i] ) .", ";
 			}
 		}
@@ -113,7 +113,7 @@
 		$sWhere = "WHERE (";
 		for ( $i=0 ; $i<count($aColumns) ; $i++ )
 		{
-			$sWhere .= "`".$aColumns[$i]."` LIKE '%".mysql_real_escape_string( $_GET['sSearch'] )."%' OR ";
+			$sWhere .= "\"".$aColumns[$i]."\" LIKE '%".mysql_real_escape_string( $_GET['sSearch'] )."%' OR ";
 		}
 		$sWhere = substr_replace( $sWhere, "", -3 );
 		$sWhere .= ')';
@@ -132,7 +132,7 @@
 			{
 				$sWhere .= " AND ";
 			}
-			$sWhere .= "`".$aColumns[$i]."` LIKE '%".mysql_real_escape_string($_GET[$aColumns[$i]])."%' ";
+			$sWhere .= "\"".$aColumns[$i]."\" LIKE '%".mysql_real_escape_string($_GET[$aColumns[$i]])."%' ";
 		}
 	}
 	
@@ -170,7 +170,7 @@
 	
 	/* Total data set length */
 	$sQuery = "
-		SELECT COUNT(`".$sIndexColumn."`)
+		SELECT COUNT(\"".$sIndexColumn."\")
 		FROM   $sTable
 	";
 	$rResultTotal = $link->query( $sQuery ); 
