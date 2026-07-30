@@ -45,13 +45,8 @@
                            $id=$search_groupid;
                            $id=str_replace("*",".*",$id);
                            $id=str_replace("%",".*",$id);
-			   if ($config->db_driver == "mysql" ) {
-	                           $sql_search.=" and groupid regexp ?";
+	                           $sql_search.=" and groupid ~* ?";
 				   array_push( $sql_vals, "(^".$id."$)|(^".$id."[,;|])|([,;|]".$id."[,;|])|([,;|]".$id."$)");
-			   } else if ($config->db_driver == "pgsql" ) {
-				   $sql_search.=" and groupid ~* ?";
-				   array_push( $sql_vals, "(^".$id."$)|(^".$id."[,;|])|([,;|]".$id."[,;|])|([,;|]".$id."$)");
-			   }
  }
  $search_prefix=$_SESSION['rules_search_prefix'];
  if ($search_prefix!="") {
@@ -60,7 +55,7 @@
 				  $sql_search.=" and prefix=?";
 				  array_push( $sql_vals, $search_prefix);
                           } else {
-				  $sql_search.=" and prefix like ?";
+				  $sql_search.=" and prefix ilike ?";
 				  array_push( $sql_vals, str_replace("*","%",$search_prefix));
 			  }
  }
@@ -79,17 +74,18 @@
                           $id=$search_gwlist;
                           $id=str_replace("*",".*",$id);
                           $id=str_replace("%",".*",$id);
-                          $sql_search.=" and gwlist regexp ?";
-			  array_push( $sql_vals, "'(^".$id."$)|(^".$id."[,;|])|([,;|]".$id."[,;|])|([,;|]".$id."$)'");
+                          $sql_search.=" and gwlist ~* ?";
+			  //a bound value carries no SQL quoting of its own
+			  array_push( $sql_vals, "(^".$id."$)|(^".$id."[,;|])|([,;|]".$id."[,;|])|([,;|]".$id."$)");
                          }
  $search_attributes=$_SESSION['rules_search_attrs'];
  if ($search_attrs!="") {
-         $sql_search.=" and attrs like ?";
+         $sql_search.=" and attrs ilike ?";
          array_push( $sql_vals, "%".$search_attrs."%");
  }
  $search_description=$_SESSION['rules_search_description'];
  if ($search_description!="") {
-	 $sql_search.=" and description like ?";
+	 $sql_search.=" and description ilike ?";
 	 array_push( $sql_vals, "%".$search_description."%");
  }
 ?>

@@ -31,7 +31,7 @@
 
  $search_gwid=$_SESSION['gateways_search_gwid'] ?? "";
  if ($search_gwid!="") {
-     $sql_search.=" and gwid like ? ";
+     $sql_search.=" and gwid ilike ? ";
      array_push( $sql_vals, "%".$search_gwid."%");
  }
 
@@ -44,7 +44,7 @@
 
  $search_address=$_SESSION['gateways_search_address'] ?? "";
  if ($search_address!="") {
-	 $sql_search.=" and address like ? ";
+	 $sql_search.=" and address ilike ? ";
 	 array_push( $sql_vals, "%".$search_address."%");
  }
 
@@ -62,13 +62,13 @@
 
  $search_description=$_SESSION['gateways_search_description'] ?? "";
  if ($search_description!="") {
-	$sql_search.=" and description like ?";
+	$sql_search.=" and description ilike ?";
 	array_push( $sql_vals, "%".$search_description."%");
  }
 
  $search_attrs=$_SESSION['gateways_search_attrs'] ?? "";
  if ($search_attrs!="") {
-        $sql_search.=" and attrs like ?";
+        $sql_search.=" and attrs ilike ?";
 	array_push( $sql_vals, "%".$search_attrs."%");
  }
  $gateways_types_cache = get_settings_value("gateway_types_file");

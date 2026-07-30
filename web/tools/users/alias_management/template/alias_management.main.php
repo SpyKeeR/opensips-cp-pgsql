@@ -115,7 +115,7 @@ echo('<th class="listTitle">Edit</th>
 $sql_search="";
 $sql_vals= array();
 if ($search_ausername !="") {
-	$sql_search.=" and username like ?";
+	$sql_search.=" and username ilike ?";
 	array_push( $sql_vals, "%".$search_ausername."%");
 }
 if (($search_domain != 'ANY') && ($search_domain != "")) {
@@ -123,7 +123,7 @@ if (($search_domain != 'ANY') && ($search_domain != "")) {
     array_push( $sql_vals, $search_domain);
 }
 if ($search_aaliasusername !="") {
-	$sql_search.=" and alias_username like ?";
+	$sql_search.=" and alias_username ilike ?";
 	array_push( $sql_vals, "%".$search_aaliasusername."%");
 }
 if (($search_adomain != 'ANY') && ($search_adomain != "")) {

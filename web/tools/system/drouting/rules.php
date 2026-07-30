@@ -250,7 +250,7 @@ if ($action=="search")
 			$qvalues = array();
 			$search_groupid=$_SESSION['rules_search_groupid'];
 			if ($search_groupid!="") {
-				$sql_search.=" and groupid like ?";
+				$sql_search.=" and groupid ilike ?";
 				$qvalues[] = "%".$search_groupid."%";
 			}
 			$search_prefix=$_SESSION['rules_search_prefix'];
@@ -260,7 +260,7 @@ if ($action=="search")
 					$sql_search.=" and prefix=?";
 					$qvalues[] = $search_prefix;
 				} else {
-					$sql_search.=" and prefix like ?";
+					$sql_search.=" and prefix ilike ?";
 					$qvalues[] = str_replace("*","%",$search_prefix);
 				}
 			}
@@ -276,17 +276,17 @@ if ($action=="search")
 			}
 			$search_gwlist=$_SESSION['rules_search_gwlist'];
 			if ($search_gwlist!="") {
-				$sql_search.=" and gwlist like ?";
+				$sql_search.=" and gwlist ilike ?";
 				$qvalues[] = "%".$search_gwlist."%";
 			}
 			$search_description=$_SESSION['rules_search_description'];
 			if ($search_attrs!="") {
-				$sql_search.=" and attrs like ?";
+				$sql_search.=" and attrs ilike ?";
 				$qvalues[] = "%".$search_attrs."%";
 			}
 			$search_attrs=$_SESSION['rules_search_attrs'];
 			if ($search_description!="") {
-				$sql_search.=" and description like ?";
+				$sql_search.=" and description ilike ?";
 				$qvalues[] = "%".$search_description."%";
 			}
 			$sql = "delete from ".$table." where (1=1) ".$sql_search;

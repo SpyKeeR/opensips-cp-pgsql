@@ -70,17 +70,17 @@ else
 	$search_port="";
 
 if ($search_src != "") {
-	$sql_search .= " and ip like ?";
+	$sql_search .= " and ip ilike ?";
 	$qvalues[] = "%" . $search_src . "%";
 }
 
 if ($search_proto != "") {
-	$sql_search .= " and proto like ?";
+	$sql_search .= " and proto ilike ?";
 	$qvalues[] = "%" . $search_proto . "%";
 }
 
 if ($search_port != "") {
-	$sql_search .= " and port like ?";
+	$sql_search .= " and port ilike ?";
 	$qvalues[] = "%" . $search_port . "%";
 }
 

@@ -116,7 +116,7 @@
 		$sWhere = "WHERE (";
 		for ( $i=0 ; $i<count($aColumns) ; $i++ )
 		{
-			$sWhere .= "\"".$aColumns[$i]."\" LIKE ? OR ";
+			$sWhere .= "\"".$aColumns[$i]."\" ILIKE ? OR ";
 			$aWhereBind[] = '%'.$_GET['sSearch'].'%';
 		}
 		$sWhere = substr_replace( $sWhere, "", -3 );
@@ -136,7 +136,7 @@
 			{
 				$sWhere .= " AND ";
 			}
-			$sWhere .= "\"".$aColumns[$i]."\" LIKE ? ";
+			$sWhere .= "\"".$aColumns[$i]."\" ILIKE ? ";
 			$aWhereBind[] = '%'.$_GET[$aColumns[$i]].'%';
 		}
 	}

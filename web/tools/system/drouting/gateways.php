@@ -244,20 +244,19 @@ if ($action=="delete"){
 	}
 	$stm->execute( array($del_id) ); 
 
-	$sql_regex = "'(^|,)".$del_id."(=|,|$)'";
+	//bound as a value, so without the quotes the preg patterns use as delimiters
+	$sql_regex = "(^|,)".$del_id."(=|,|$)";
 	$repl_regex1 = "'(,".$del_id."(=[^,]+)?,)'";
 	$repl_regex2 = "'((^|,)".$del_id."(=[^,]+)?(,|$))'";
 
 	//remove GW from dr_rules
-	if ($config->db_driver == "mysql") 
-		$sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist regexp ";
-	else if ($config->db_driver == "pgsql")
-		$sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
+	$sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
 
-	$stm = $link->query($sql.$sql_regex);
+	$stm = $link->prepare($sql);
 	if ($stm === false) {
 		die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
 	}
+	$stm->execute( array($sql_regex) );
 	$resultset = $stm->fetchAll(PDO::FETCH_ASSOC);
 
 	for($i=0;count($resultset)>$i;$i++){
@@ -276,10 +275,7 @@ if ($action=="delete"){
 	}
 
 	//remove GW from dr_carriers
-	if ($config->db_driver == "mysql")
-		$sql = "select carrierid,gwlist from ".get_settings_value("table_carriers")." where gwlist regexp ?";
-	else if ($config->db_driver == "pgsql")
-		$sql = "select carrierid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
+	$sql = "select carrierid,gwlist from ".get_settings_value("table_carriers")." where gwlist ~* ?";
 
 	$stm = $link->prepare($sql);
 	if ($stm === false) {

@@ -24,7 +24,7 @@ $sql_search="";
 $sql_vals=array();
 $search_regexp=$_SESSION['tracer_search_regexp'];
 if ($search_regexp!="") {
-	$sql_search.=" AND msg REGEXP ?";
+	$sql_search.=" AND msg ~* ?";
 	array_push( $sql_vals, $search_regexp);
 }
 $search_callid=$_SESSION['tracer_search_callid'];

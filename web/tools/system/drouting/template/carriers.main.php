@@ -35,18 +35,14 @@
                           $id=$search_gwlist;
                           $id=str_replace("*",".*",$id);
                           $id=str_replace("%",".*",$id);
-			if ( $config->db_driver == "mysql" ) {
-                          $sql_search.=" and gwlist regexp ?";
-			  array_push( $sql_vals, "'(^".$id."(=[^,]+)?$)|(^".$id."(=[^,]+)?,)|(,".$id."(=[^,]+)?,)|(,".$id."(=[^,]+)?$)'");
-			} else if ( $config->db_driver == "pgsql" ) {
                           $sql_search.=" and gwlist ~* ?";
-			  array_push( $sql_vals, "'(^".$id."(=[^,]+)?$)|(^".$id."(=[^,]+)?,)|(,".$id."(=[^,]+)?,)|(,".$id."(=[^,]+)?$)'");
-			}
+			  //a bound value carries no SQL quoting of its own
+			  array_push( $sql_vals, "(^".$id."(=[^,]+)?$)|(^".$id."(=[^,]+)?,)|(,".$id."(=[^,]+)?,)|(,".$id."(=[^,]+)?$)");
  }
 
  $search_description=$_SESSION['carriers_search_description'];
  if ($search_description!="") {
-	 $sql_search.=" and description like ?";
+	 $sql_search.=" and description ilike ?";
 	 array_push( $sql_vals, "%".$search_description."%");
  }
 ?>

@@ -252,7 +252,7 @@ if ($action=="dp_act")
 		if($rtpproxy_sock =="") { 
 			$query .= " AND rtpproxy_sock LIKE '%'";
 		}else {
-			$query .= " AND rtpproxy_sock LIKE ?"; 
+			$query .= " AND rtpproxy_sock ILIKE ?"; 
 			$qvalues[] = "%" . $rtpproxy_sock . "%";
 		}
 

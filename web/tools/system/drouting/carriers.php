@@ -238,16 +238,15 @@ if ($action=="disablecar"){
   }
   $stm->execute( array($del_id) );
 
-    $sql_regex = "'(^#".$del_id."(=[^,]+)?,)|(,#".$del_id."(=[^,]+)?$)|(^#".$del_id."(=[^,]+)?$)|(,#".$del_id."(=[^,]+)?,)'";
+    //bound as a value, so without the quotes the preg patterns use as delimiters
+    $sql_regex = "(^#".$del_id."(=[^,]+)?,)|(,#".$del_id."(=[^,]+)?$)|(^#".$del_id."(=[^,]+)?$)|(,#".$del_id."(=[^,]+)?,)";
+    $preg_regex = "'".$sql_regex."'";
 
     $preg_exp1 = "'(^#".$del_id."(=[^,]+)?,)|(,#".$del_id."(=[^,]+)?$)|(^#".$del_id."(=[^,]+)?$)'";
     $preg_exp2 = "'(,#".$del_id."(=[^,]+)?,)'";
 
     //remove Carriers from dr_rules
-    if ($config->db_driver == "mysql")
-        $sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist regexp ?";
-    else if ($config->db_driver == "pgsql")
-        $sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
+    $sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
 
     $stm = $link->prepare($sql);
     if ($stm === false) {
@@ -265,9 +264,9 @@ if ($action=="disablecar"){
     for($i=0;count($resultset)>$i;$i++){
         $list=$resultset[$i]['gwlist'];
         if (preg_match($preg_exp1,$list))
-            $list = preg_replace($sql_regex,'',$list);
+            $list = preg_replace($preg_regex,'',$list);
         else if (preg_match($preg_exp2,$list))
-            $list = preg_replace($sql_regex,',',$list);
+            $list = preg_replace($preg_regex,',',$list);
 	if ($stm->execute( array($list,$resultset[$i]['ruleid']) ) == FALSE)
 		echo "Updating DB record failed with: ". print_r($stm->errorInfo(), true);
     }  
@@ -303,12 +302,12 @@ if ($action=="search")
 			$qvalues = array();
 			$search_gwlist=$_SESSION['rules_search_gwlist'];
 			if ($search_gwlist!="") {
-				$sql_search.=" and gwlist like ?";
+				$sql_search.=" and gwlist ilike ?";
 				$qvalues[] = "%".$search_gwlist."%";
 			}
 			$search_description=$_SESSION['rules_search_description'];
 			if ($search_description!="") {
-				$sql_search.=" and description like ?";
+				$sql_search.=" and description ilike ?";
 				$qvalues[] = "%".$search_description."%";
 			}
 			$sql = "delete from ".$table." where (1=1) ".$sql_search;

@@ -185,6 +185,75 @@ custom), CDR Viewer (recherche et export CSV), widget CDR du dashboard, Alias Ma
 
 ---
 
+## E. Dialecte PostgreSQL
+
+PostgreSQL étant la cible unique, les branchements `$config->db_driver` disparaissent au
+profit du SQL PostgreSQL direct. Ce sont ces branches qui portaient l'essentiel des bugs :
+sur les 6 sites existants, 3 étaient cassés et 2 autres sites équivalents n'avaient
+aucune branche pgsql du tout.
+
+### E.1 `REGEXP` → `~*`
+
+| Fichier | Ligne | État avant | Correction | Amont |
+|---|---|---|---|---|
+| `web/tools/system/drouting/gateways.php` | 252-257 | La branche mysql finissait par `regexp ` **sans placeholder** et la branche pgsql avait `~* ?`, mais les deux étaient exécutées via `query($sql.$sql_regex)` → **cassé dans les deux cas** | `~* ?` avec `prepare()` + `execute()` | adapté |
+| `web/tools/system/drouting/gateways.php` | 279-282 | La branche pgsql interrogeait `table_rules` au lieu de `table_carriers` → **mauvaise table**, le nettoyage des carriers ne trouvait jamais rien | Table corrigée, branche aplatie | oui |
+| `web/tools/system/drouting/carriers.php` | 247-250 | Branche correcte | Aplatie | adapté |
+| `web/tools/system/drouting/template/carriers.main.php` | 38-44 | Branche correcte, mais la valeur liée était entourée d'apostrophes littérales → **ne matchait jamais** | Aplatie, apostrophes retirées | oui |
+| `web/tools/system/drouting/template/rules.main.php` | 48-54 | Branche correcte, valeur liée correcte | Aplatie | adapté |
+| `web/tools/system/drouting/template/rules.main.php` | 82-83 | **Aucune branche pgsql**, et valeur liée entourée d'apostrophes | `~* ?`, apostrophes retirées | oui |
+| `web/tools/system/siptrace/template/tracer.main.php` | 27 | **Aucune branche pgsql** | `~* ?` | adapté |
+
+#### Apostrophes dans les valeurs liées
+
+Défaut récurrent et non évident : plusieurs motifs de regex étaient construits **avec des
+apostrophes littérales**, par exemple `"'(^|,)".$del_id."(=|,|$)'"`. C'est correct pour
+un chemin par concaténation (les apostrophes délimitent la chaîne SQL) et pour
+`preg_replace()` (les apostrophes servent de délimiteur PCRE), mais **faux pour une valeur
+liée** : le motif recherché contient alors les apostrophes elles-mêmes et ne correspond
+jamais.
+
+Dans `carriers.php:241`, une même variable servait aux deux usages. Le motif SQL et le
+motif PCRE sont désormais séparés :
+
+```php
+//bound as a value, so without the quotes the preg patterns use as delimiters
+$sql_regex  = "(^#".$del_id."(=[^,]+)?,)|…";
+$preg_regex = "'".$sql_regex."'";
+```
+
+`gateways.php:248-249` conserve ses apostrophes sur `$repl_regex1`/`$repl_regex2`, qui ne
+servent qu'à `preg_replace()`.
+
+### E.2 `LIKE` → `ILIKE` (51 occurrences, 25 fichiers)
+
+MySQL est insensible à la casse par sa collation (`utf8_general_ci`) ; PostgreSQL est
+sensible à la casse. Sans `ILIKE`, **tous** les filtres de recherche de l'interface
+deviennent muets dès que la casse saisie diffère de celle stockée.
+
+Modules concernés : `addresses`, `cdrviewer`, `clusterer`, `dispatcher`, `drouting`
+(carriers, rules, gateways, groups), `loadbalancer`, `rtpengine`, `rtpproxy`, `tracer`,
+`admin/list_admins`, `users/alias_management`, `users/group_management`,
+`users/user_management`, et `common/tools/tviewer`.
+
+Les 4 occurrences `LIKE '%'` (`rtpengine.php:241`, `rtpengine.main.php:76`,
+`rtpproxy.php:253`, `rtpproxy.main.php:77`) sont des « tout accepter » : la casse n'y a
+aucun effet, elles restent inchangées.
+
+Ce correctif **rompt la compatibilité MySQL** au sens strict (`ILIKE` n'y existe pas) :
+proposable en amont uniquement reformulé en branche `db_driver`.
+
+### Vérification
+
+`php -l` sur les 27 fichiers modifiés ; plus aucun `regexp ?` ni branche `db_driver ==`
+hors du cas traité en F. Fonctionnellement : rechercher une valeur connue **en casse
+inversée** dans chaque écran de filtrage ; supprimer une gateway référencée à la fois par
+une règle et par un carrier (exerce les deux sites de `gateways.php`) ; supprimer un
+carrier référencé par une règle (exerce `carriers.php`) ; recherche plein texte dans
+SIP Trace.
+
+---
+
 ## Défauts identifiés, non corrigés
 
 Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.

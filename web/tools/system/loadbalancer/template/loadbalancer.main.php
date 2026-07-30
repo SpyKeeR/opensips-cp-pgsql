@@ -101,11 +101,11 @@ if($search_groupid!="") {
 	array_push( $sql_vals, $search_groupid);
 }
 if ( $search_dsturi!="" ) {
-	$sql_search.=" and dst_uri like ?";
+	$sql_search.=" and dst_uri ilike ?";
 	array_push( $sql_vals, "%".$search_dsturi."%");
 }
 if ( $search_resources!="" ) {
-	$sql_search.=" and resources like ?";
+	$sql_search.=" and resources ilike ?";
 	array_push( $sql_vals, "%".$search_resources."%");
 }
 

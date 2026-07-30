@@ -69,7 +69,7 @@ switch ($dispatcher_group_mode) {
 
 		$stm = $link->prepare($query);
 		if ($search_setid !="") {
-			$query .= " WHERE " . $dispatcher_groups['name'] . " LIKE ?";
+			$query .= " WHERE " . $dispatcher_groups['name'] . " ILIKE ?";
 			array_push($set_values, "%".$search_setid."%");
 			$search_setid = "";
 		}
@@ -111,11 +111,11 @@ if (($search_setid !="" || $dispatcher_display_only_known) && count($set_cache) 
 }
 
 if($search_dest !="") {
-	$sql_search.=" and destination like ?";
+	$sql_search.=" and destination ilike ?";
 	array_push( $sql_vals, "%".$search_dest."%");
 }
 if($search_descr !="") {
-	$sql_search.=" and description like ?";
+	$sql_search.=" and description ilike ?";
 	array_push( $sql_vals, "%".$search_descr."%");
 }
 require("lib/".$page_id.".main.js");

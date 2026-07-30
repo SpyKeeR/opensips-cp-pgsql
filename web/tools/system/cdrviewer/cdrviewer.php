@@ -114,7 +114,7 @@ if ($export == "Export") {
 	$sql_search_vals = array();
 
 	if (($cdr_field!="") && ($search_regexp!="")) {
-		$sql_search.=" and ".$cdr_field.' like ?' ;
+		$sql_search.=" and ".$cdr_field.' ilike ?' ;
 		array_push( $sql_search_vals, '%'.$search_regexp.'%');
 	}
 

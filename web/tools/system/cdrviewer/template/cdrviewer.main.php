@@ -51,7 +51,7 @@ if ($search_end!="") {
 
 if (($cdr_field!="") && ($search_regexp!="")) {
 	if (strpos($search_regexp, "%") !== false) {
-		$sql_search.=' and '.$cdr_field.' like ?' ;
+		$sql_search.=' and '.$cdr_field.' ilike ?' ;
 	} else {
 		$sql_search.=' and '.$cdr_field.' = ?' ;
 	}
