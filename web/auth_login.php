@@ -65,17 +65,17 @@ if ($g->checkCode($secret, $otp)) {
 			continue;
 		if (isset($menuitem_config['modules']['dashboard'])
 			&& $menuitem_config['modules']['dashboard']['enabled']
-			&& ($avail_tools == "all" || array_key_exists("dashboard", explode(",",$avail_tools))))
+			&& ($_SESSION['user_tabs'] == "*" || array_key_exists("dashboard", explode(",",$_SESSION['user_tabs']))))
 			$dashboard = true;
 		foreach ($menuitem_config['modules'] as $module => $values) {
 			if (isset($values['enabled']) && !$values['enabled'])
 				continue;
 			if (isset($values['default']) && $values['default']) {
 				$default_path = 'tools/';
-				if (!isset($value['path']))
+				if (!isset($values['path']))
 					$default_path .= $menuitem . '/' . $module;
 				else
-					$default_path .= $value['path'];
+					$default_path .= $values['path'];
 				$default_path .= '/index.php';
 				if (!file_exists($default_path))
 					$default_path = NULL;
@@ -88,7 +88,7 @@ if ($g->checkCode($secret, $otp)) {
 	} else if ($dashboard) {
 		$query = "SELECT COUNT(*) as panel_no FROM ocp_dashboard;";
 		$stmt = $link->prepare($query);
-		if (!$stmt->execute(array($name))) {
+		if (!$stmt->execute()) {
 			print_r("Failed to fetch db!");
 			error_log(print_r($stmt->errorInfo(), true));
 			die;

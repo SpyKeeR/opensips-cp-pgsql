@@ -306,6 +306,42 @@ masquer un symptôme.
 | `web/tools/system/rtpengine/rtpengine.php` | 269 | `print $result;` — `$result` n'est jamais assigné dans ce fichier ; reliquat mort | Ligne supprimée | oui |
 | `web/tools/system/rtpproxy/rtpproxy.php` | 281 | idem | Ligne supprimée | oui |
 
+### Défauts relevés par intelephense (analyse statique VSCode)
+
+Un second passage a été fait sur les diagnostics `P1008` / `P1116` d'intelephense. La
+**grande majorité sont des faux positifs** : intelephense ne suit pas les variables à
+travers les `require`/`include`, or c'est le mécanisme de partage de contexte de tout OCP
+(`$link` depuis `db_connect.php`, `$config_modules` depuis `config/modules.inc.php`,
+`$login_err` depuis `config/local.inc.php`, `$page_id` / `$table` / `$page_name` depuis les
+`header.php` de chaque outil). Les défauts réels isolés dans le lot :
+
+| Fichier | Ligne | Problème | Correction | Amont |
+|---|---|---|---|---|
+| `web/auth_index.php` | 42 | `is_null($conifg->twoFactorDomain)` — **faute de frappe** sur `$config`. Le test porte donc sur `null->…`, il est toujours vrai, et `$config->twoFactorDomain` est **systématiquement** écrasé par `$_SERVER['HTTP_HOST']`. La valeur configurée dans `config/globals.php:35` n'a jamais servi, alors que le commentaire y annonce « Can be set to null for automatic fetching » — l'automatisme était en fait le seul mode possible | `$config` | oui |
+| `web/auth_login.php` | 68 | `$avail_tools` n'est jamais défini dans ce fichier (il l'est dans `login.php:144`, depuis le résultat SQL). `$dashboard` restait donc toujours `false` : **avec la double authentification active, l'utilisateur n'était jamais redirigé vers le dashboard**, contrairement au parcours sans 2FA | `$_SESSION['user_tabs']`, alimenté L.55 et équivalent d'après `login.php:152-155` | oui |
+| `web/auth_login.php` | 91 | `$stmt->execute(array($name))` alors que la requête `SELECT COUNT(*) … FROM ocp_dashboard` **n'a aucun placeholder**, et que `$name` n'existe pas ici. **Défaut sensible à PostgreSQL** : `pdo_pgsql` prépare nativement et rejette un nombre de paramètres non conforme, là où l'émulation MySQL tolérait le paramètre excédentaire. La branche mourait donc sur « Failed to fetch db! » | `execute()` sans argument, comme `login.php:204` | oui |
+| `web/auth_login.php`, `web/login.php` | 75-78, 188-191 | `isset($value['path'])` / `$value['path']` dans une boucle `foreach (… as $module => $values)` — **`$value` au singulier n'existe pas**. La clé `path` d'un module était donc toujours ignorée, le chemin étant reconstruit en `groupe/module`. Sans effet visible aujourd'hui (`config/modules.inc.php:50` déclare `"path" => "system/dashboard"`, identique au chemin reconstruit) mais latent pour tout module dont le `path` diffère | `$values` | oui |
+
+Trois défauts CSS réels ont aussi été confirmés :
+
+| Fichier | Ligne | Problème | Correction |
+|---|---|---|---|
+| `web/style_tools.css` | 4 | `color:#33333;` — hexadécimal à **5 chiffres**, invalide : la déclaration entière est ignorée par le navigateur | `#333333` |
+| `web/style_tools.css` | 477-478 | `####################` employé comme séparateur de section, mais `#` n'introduit pas un commentaire en CSS. Le parseur y voit un sélecteur invalide et absorbe le bloc suivant en récupération d'erreur — la règle `h1` de la ligne 482 pouvait être perdue | `/* … */` |
+| `web/style.css` | 83 | `color: #000000;  ! important` — le `! important` est **après** le point-virgule : jeton parasite qui invalide la suite de la règle | `color: #000000 !important;` |
+
+Les cinq déclarations `#box-shadow:`, `#overflow:`, `#width:`, `#height:`, `#top:`
+(`style_tools.css:117, 449, 509, 516, 520`) sont un procédé volontaire de mise en
+commentaire : invalides mais silencieusement ignorées, c'est-à-dire l'effet recherché.
+Laissées en place.
+
+Enfin, les ~40 erreurs TypeScript sur `web/**/*.js` (`tviewer.main.js`,
+`boxes_config/functions.js`, etc.) sont **intégralement des faux positifs** : ces fichiers
+ne sont pas du JavaScript mais des fragments HTML débutant par `<script
+language="JavaScript">`, inclus côté serveur par `require("lib/".$page_id.".main.js")`.
+VSCode les analyse comme du JS et butte sur la balise. Les renommer casserait toutes les
+inclusions.
+
 ### Passe runtime restant à faire
 
 Les corrections ci-dessus couvrent les avertissements dont la cause est **établie par

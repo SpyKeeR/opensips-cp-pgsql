@@ -185,10 +185,10 @@ else {
 				continue;
 			if (isset($values['default']) && $values['default']) {
 				$default_path = 'tools/';
-				if (!isset($value['path']))
+				if (!isset($values['path']))
 					$default_path .= $menuitem . '/' . $module;
 				else
-					$default_path .= $value['path'];
+					$default_path .= $values['path'];
 				$default_path .= '/index.php';
 				if (!file_exists($default_path))
 					$default_path = NULL;

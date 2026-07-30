@@ -39,7 +39,7 @@ if (is_null($secret))
 	else
 		$secret = $_SESSION['temp_secret'];
 
-if (is_null($conifg->twoFactorDomain))
+if (is_null($config->twoFactorDomain))
 	$config->twoFactorDomain = str_replace(":", "",$_SERVER['HTTP_HOST']);
 $link =  \Sonata\GoogleAuthenticator\GoogleQrUrl::generate($_SESSION['temp_user_login'], $secret, $config->twoFactorDomain);
 
