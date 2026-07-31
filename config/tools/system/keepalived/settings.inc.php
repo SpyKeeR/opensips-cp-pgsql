@@ -28,7 +28,7 @@ $config->keepalived = array(
 		"title" => "General settings"
 	),
 	"machines" => array(
-		"default" => "",
+		"default" => array(),
 		"name"	=> "Machines",
 		"type"	=> "json",
 		"tip" 	  => "VIPs and Machines/Boxes where keepalived is setup",

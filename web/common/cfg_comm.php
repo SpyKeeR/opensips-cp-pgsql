@@ -74,18 +74,20 @@ function get_priv($my_tool) {
 				$all_tools[$key] = $value;
 		}
 
-		if($_SESSION['user_tabs']=="*") {
+		/* an expired session has neither key; falling through to "No
+		 * permissions" lets template/header.php redirect to the login page */
+		if(($_SESSION['user_tabs'] ?? "")=="*") {
 			foreach ($all_tools as $lable=>$val)
 				$available_tabs[]=$lable;
 		} else {
-			$available_tabs=explode(",",$_SESSION['user_tabs']);
+			$available_tabs=explode(",",$_SESSION['user_tabs'] ?? "");
 		}
 
-		if ($_SESSION['user_priv']=="*") {
+		if (($_SESSION['user_priv'] ?? "")=="*") {
 			$_SESSION['read_only'] = false;
 			$_SESSION['permission'] = "Admin";
 		} else {
-			$available_privs=explode(",",$_SESSION['user_priv']);
+			$available_privs=explode(",",$_SESSION['user_priv'] ?? "");
 			if( ($key = array_search($my_tool, $available_tabs))!==false) {
 				if ($available_privs[$key]=="read-only"){
 					$_SESSION['read_only'] = true;
@@ -182,7 +184,9 @@ function load_widgets() {
 function display_settings_button($box_id=null) {
 	if (file_exists(__DIR__."/../../config/tools/".get_tool_path($_SESSION['current_tool'])."/settings.inc.php") && $_SESSION['permission'] == 'Admin') {
 		require(__DIR__."/../../config/tools/".get_tool_path($_SESSION['current_tool'])."/settings.inc.php");
-		if (!is_null($config))
+		// a tool with no configurable setting ships an empty settings.inc.php
+		// (mi), so the file existing does not mean $config got declared
+		if (isset($config) && !is_null($config))
 			if(is_null($box_id))
 				echo("
 					<td align=right style=\"border-bottom: 1px solid #ccc!important\">

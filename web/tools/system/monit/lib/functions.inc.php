@@ -49,11 +49,10 @@ function show_boxes($boxen){
 
 	global $current_box;
 	global $page_name ;
-	global $box_val;
 
 
 	echo ('<table allign=left cellspacing=0 cellpadding=3 border=0 width="20%"><tr><td>');
-	echo ('<form action="'.$page_name.'?box_val="'.$box_val.' method="post" name="boxen_select" >');
+	echo ('<form action="'.$page_name.'?box_val=" method="post" name="boxen_select" >');
 	echo ('<input type="hidden" name="box_val" class="formInput" method="post" value="">');
 	echo ('<select name="box_list" class="formInput" onChange=boxen_select.box_val.value=boxen_select.box_list.value;boxen_select.submit() >');
 
@@ -168,11 +167,14 @@ function get_params_for_this_box($box){
 
 	$b=explode(":",$box);
 	$box=$b[0];
-	$port=$b[1];
+	$port=$b[1] ?? "";
 	$foo=array();
 	for ($i=0;$i<count($boxes);$i++){
+		// a box with no monit connection configured has nothing to match against
+		if (empty($boxes[$i]['monit']['conn']))
+			continue;
 		$a=explode(":",$boxes[$i]['monit']['conn']);
-		if (trim($a[0])==trim($box) && (trim($port)==trim($a[1]))){
+		if (trim($a[0])==trim($box) && (trim($port)==trim($a[1] ?? ""))){
 			$foo['host']=$a[0];
 			$foo['port']=$a[1];
 			$foo['user']=$boxes[$i]['monit']['user'];

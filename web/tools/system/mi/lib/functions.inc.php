@@ -26,6 +26,8 @@ function get_command_list($mi_url)
 	$message = mi_command( "which", NULL, $mi_url, $errors);
 
 	$cmds = array();
+	if (!is_array($message))
+		$message = array();
 	for ($i=0;$i<count($message);$i++){
 		$cmds [] = $message[$i];
 	}
@@ -49,7 +51,7 @@ function show_boxes($boxen,$current_box){
 
 	global $page_name ;
 
-	echo ('<form action="'.$page_name.'?action=change_box&box_val="'.$box_val.' method="post" name="boxen_select" style="margin:0px!important" >');
+	echo ('<form action="'.$page_name.'?action=change_box&box_val=" method="post" name="boxen_select" style="margin:0px!important" >');
 	csrfguard_generate();
 	echo ('<input type="hidden" name="box_val" class="formInput" method="post" value="">');
 	echo ('<select name="box_list" class="boxSelect" onChange=boxen_select.box_val.value=boxen_select.box_list.value;boxen_select.submit() >');

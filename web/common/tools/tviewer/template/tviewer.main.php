@@ -125,7 +125,7 @@ else {
 						<?php case "combo": ?>
 								<?php 	
 									if (isset($_SESSION[$key])) $value['default_value'] = $_SESSION[$key];
-									print_custom_combo( $key, $value, $value['default_value'], TRUE ); ?>	
+									print_custom_combo( $key, $value, $value['default_value'] ?? "", TRUE ); ?>
 								<?php break; ?>	
 						<?php } ?>
  						</td>

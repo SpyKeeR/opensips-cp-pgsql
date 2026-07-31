@@ -37,6 +37,7 @@ session_load();
 if (isset($_POST['action'])) $action=$_POST['action'];
 else if (isset($_GET['action'])) $action=$_GET['action'];
 else $action="";
+$errors="";
 
 if ($action=="switch_box") {
     foreach(get_settings_value("machines") as $machine) {

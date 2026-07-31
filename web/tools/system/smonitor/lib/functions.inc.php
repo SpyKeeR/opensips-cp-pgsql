@@ -68,13 +68,17 @@ function get_mi_modules($mi_url)
 	$modules[0][$a]=$regs[1][0];
 
 	for ($i=0;$i<sizeof($regs[0])+1;$i++){
-		
-		if ($modules[0][$a]!=$regs[1][$i]){
-		    $modules[1][$a]=$j ; 
-		    $a++ ; 
-		    $modules[0][$a]=$regs[1][$i] ;
-		    $j=0;	
-		} 
+
+		/* the loop deliberately runs one step past the last match: that extra
+		 * round flushes the counter of the final module and appends the empty
+		 * sentinel entry that lines 82-83 below rely on */
+		$module_name = $regs[1][$i] ?? null;
+		if ($modules[0][$a]!=$module_name){
+		    $modules[1][$a]=$j ;
+		    $a++ ;
+		    $modules[0][$a]=$module_name ;
+		    $j=0;
+		}
 		
 		$j++;
 		
@@ -242,9 +246,8 @@ function show_boxes($boxen){
 
 global $current_box;
 global $page_name;
-global $box_val;  
 
-echo ('<form action="'.$page_name.'?action=change_box&box_val="'.$box_val.' method="post" name="boxen_select" style="margin:0px!important">');
+echo ('<form action="'.$page_name.'?action=change_box&box_val=" method="post" name="boxen_select" style="margin:0px!important">');
 csrfguard_generate();
 echo ('<input type="hidden" name="box_val" class="formInput" method="post" value="">');
 echo ('<select name="box_list" class="boxSelect" onChange=boxen_select.box_val.value=boxen_select.box_list.value;boxen_select.submit() >');

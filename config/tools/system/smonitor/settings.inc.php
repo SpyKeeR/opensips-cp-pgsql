@@ -56,7 +56,7 @@ $config->smonitor = array(
 		"tip"	 => "Amount of time (in seconds) when charts should be refreshed"
 	),
 	"groups" => array(
-		"default" => "",
+		"default" => array(),
 		"name" => "Groups for multi-line charts",
 		"tip" => "JSON that describes groups of statistics to be displayed in the same chart",
 		"type" => "json",

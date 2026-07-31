@@ -105,6 +105,8 @@ if ($action=="search")
 	}
 }
 
+// submit button of the search form (template/cdrviewer.main.php), absent on a plain page load
+$export = $_POST['export'] ?? "";
 if ($export == "Export") {
 
 	$search_regexp=$_SESSION['cdrviewer_search_val'];

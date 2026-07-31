@@ -248,7 +248,7 @@ function print_custom_combo($name, $combo, $init_val, $force_empty=FALSE)
 {
 	$options = get_custom_combo_options($combo);
 
-	$dis = ($combo['disabled'])?"disabled":"";
+	$dis = (!empty($combo['disabled']))?"disabled":"";
 
 	echo '<select name="'.$name.'" id="'.$name.'" size="1" style="width: 205px" class="dataSelect" '.
 		(isset($combo['events'])?$combo['events'].' ':'').$dis.'>';

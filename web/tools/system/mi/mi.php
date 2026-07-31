@@ -28,7 +28,9 @@ session_start();
 
 csrfguard_validate();
 
-if ($_GET['action']=="change_box" && !empty($_POST['box_val'])) {
+$action = $_GET['action'] ?? "";
+
+if ($action=="change_box" && !empty($_POST['box_val'])) {
 	$current_box=$_POST['box_val'];
 	$_SESSION['mi_current_box']=$current_box ;
 	unset($_SESSION['mi_command_list']);
@@ -44,7 +46,7 @@ get_priv("mi");
 if (empty($_SESSION['mi_command_list']))
 	get_command_list( $current_box );
 
-if ($_GET['action']=="execute")
+if ($action=="execute")
 {
 	$mi_func_exception = array (
 		"fs_subscribe" => array(1, "events"),
@@ -132,7 +134,7 @@ if ($_GET['action']=="execute")
 	}
 }
 
-if ($_GET['action']=="clear_history")
+if ($action=="clear_history")
 {
 	unset($_SESSION['mi_time']);
 	unset($_SESSION['mi_command']);
