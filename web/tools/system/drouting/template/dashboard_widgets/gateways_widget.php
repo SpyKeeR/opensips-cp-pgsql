@@ -81,7 +81,7 @@ class gateways_widget extends widget
     if ($this->inactive > 0)
       $this->set_status(widget::STATUS_CRIT);
     else if ($this->probing > 0)
-      $this->set_status(STATUS_WARN);
+      $this->set_status(widget::STATUS_WARN);
   }
 
 

@@ -4,8 +4,9 @@ require_once(__DIR__."/../widget/widget.php");
 class pkg_widget extends widget
 {
   public $cdr_entries;
-  public $top_loaded_info;
-  public $top_fragmented_info;
+  // stay iterable when compute_info() bails out on an MI error
+  public $top_loaded_info = array();
+  public $top_fragmented_info = array();
   public $widget_box;
   public $warning;
   public $critical;
@@ -97,7 +98,7 @@ class pkg_widget extends widget
     $procs = mi_command("ps", array(), $this->widget_box['mi_conn'], $errors);
     foreach($top_procs as $key => $top_proc) {
       $found = false;
-      foreach($procs['Processes'] as $proc) {
+      foreach(($procs['Processes'] ?? array()) as $proc) {
         if ($proc['ID'] == $top_proc['id']) {
           $top_procs[$key]['PID'] = $proc['PID'];
           $top_procs[$key]['desc'] = $proc['Type'];

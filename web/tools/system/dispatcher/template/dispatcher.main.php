@@ -202,11 +202,16 @@ if ($dispatcher_group_mode == "static")
   ?>
  </tr>
 <?php
-if ($sql_search=="") $sql_command="from ".$table." order by setid asc";
-else $sql_command="from ".$table." where (1=1) ".$sql_search." order by id asc";
-$stm = $link->prepare("select count(*) ".$sql_command);
+if ($sql_search=="") {
+	$sql_command="from ".$table." order by setid asc";
+	$sql_count="select count(*) from ".$table;
+} else {
+	$sql_command="from ".$table." where (1=1) ".$sql_search." order by id asc";
+	$sql_count="select count(*) from ".$table." where (1=1) ".$sql_search;
+}
+$stm = $link->prepare($sql_count);
 if ($stm===FALSE) {
-	die('Failed to issue query [select count (*) '.$sql_command.'], error message : ' . $link->errorInfo()[2]);
+	die('Failed to issue query ['.$sql_count.'], error message : ' . $link->errorInfo()[2]);
 }
 $stm->execute( $sql_vals );
 $data_no = $stm->fetchColumn(0);

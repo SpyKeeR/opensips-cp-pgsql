@@ -34,9 +34,10 @@ class registered_users_widget extends widget
         $total_subs = self::get_total_subs();
         $reg_subs = mi_command("get_statistics", array("statistics" => array("location-users")), $this->widget_box['mi_conn'], $errors);
         $reg_contacts = mi_command("get_statistics", array("statistics" => array("location-contacts")), $this->widget_box['mi_conn'], $errors);
-	$elems['reg_subs'] = $reg_subs['usrloc:location-users'];
+	// the statistic is absent whenever the usrloc module is not loaded on that box
+	$elems['reg_subs'] = $reg_subs['usrloc:location-users'] ?? 0;
 	$elems['total_subs'] = $total_subs;
-	$elems['reg_contacts'] = $reg_contacts['usrloc:location-contacts'];
+	$elems['reg_contacts'] = $reg_contacts['usrloc:location-contacts'] ?? 0;
         $_SESSION['pie_elements'] = $elems;
         require(__DIR__."/../../../../../common/charting/d3js_pie.php");
     }

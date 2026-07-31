@@ -41,7 +41,7 @@ function print_aliasType($value)
             return;
 
         if ($end_index == 1) {
-            echo('<input type="text" name="'.$type.'" value="'.$options[0][label].'" readonly style="width: 205px" class="dataSelect">');
+            echo('<input type="text" name="'.$type.'" value="'.$options[0]['label'].'" readonly style="width: 205px" class="dataSelect">');
             return;
         }
 ?>

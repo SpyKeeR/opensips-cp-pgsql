@@ -8,6 +8,8 @@ class dispatching_widget extends widget
   public $probing = 0;
   public $box_id;
   public $widget_box;
+  public $partition;
+  public $set;
 
   function __construct($array) {
     if (isset($array['widget_refresh']) && $array['widget_refresh'] != '')
@@ -77,24 +79,25 @@ class dispatching_widget extends widget
     if ($this->partition == null) {
       $stat_res = mi_command("ds_list", array(), $this->widget_box['mi_conn'], $errors);
 
-      foreach($stat_res["PARTITIONS"] as $key => $partition)
+      // ds_list is unavailable whenever the dispatcher module is not loaded
+      foreach(($stat_res["PARTITIONS"] ?? array()) as $key => $partition)
         foreach($partition["SETS"] as $key => $set)
           $this->count_destinations($set);
     } else {
       $stat_res = mi_command("ds_list", array("partition"=>$this->partition), $this->widget_box['mi_conn'], $errors);
       if ($this->set != null) {
-        foreach($stat_res["PARTITIONS"][0]["SETS"] as $key => $set)
+        foreach(($stat_res["PARTITIONS"][0]["SETS"] ?? array()) as $key => $set)
           if ($set["id"] == $this->set)
             $this->count_destinations($set);
       } else {
-        foreach($stat_res["PARTITIONS"][0]["SETS"] as $key => $set)
+        foreach(($stat_res["PARTITIONS"][0]["SETS"] ?? array()) as $key => $set)
           $this->count_destinations($set);
       }
     }
     if (($errors != null && count($errors) != 0) || $this->inactive > 0)
       $this->set_status(widget::STATUS_CRIT);
     else if ($this->probing > 0)
-      $this->set_status(STATUS_WARN);
+      $this->set_status(widget::STATUS_WARN);
   }
 
   function echo_content() {

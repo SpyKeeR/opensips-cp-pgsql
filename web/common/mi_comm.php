@@ -61,7 +61,8 @@ function write2json($command, $params_array, $json_url, &$errors){
 
 	if($response === false){
 		$errors[] = curl_error($ch);
-		return false;
+		curl_close($ch);
+		return NULL;
 	}
 
 	$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -75,9 +76,19 @@ function write2json($command, $params_array, $json_url, &$errors){
 
 	//search for errors inside the reply
 	$res = json_decode($response,true);
+	if (!is_array($res)) {
+		// not a JSON-RPC reply at all (proxy error page, truncated body, ...)
+		$errors[] = "MI reply is not valid JSON";
+		return NULL;
+	}
 	if ( array_key_exists( "error", $res) ) {
 		// error is reported
 		$errors = $res["error"];
+		return NULL;
+	}
+
+	if (!array_key_exists("result", $res)) {
+		$errors[] = "MI reply carries neither a result nor an error";
 		return NULL;
 	}
 
