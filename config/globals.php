@@ -34,8 +34,15 @@ $config->lockout_block_time = 60;
 $config->twoFactor = false;
 $config->twoFactorDomain = "OpenSIPS CP"; // Can be set to null for automatic fetching
 
-// Password can be saved in plain text mode by setting 
+// Password can be saved in plain text mode by setting
 // $config->admin_passwd_mode to 0 or chyphered mode, by setting it to 1
 $config->admin_passwd_mode=1;
+
+// Timeouts, in seconds, applied to every MI request. The dashboard issues one
+// MI call per widget, so without a cap an unreachable box stalls the whole page
+// for curl's default timeout, once per widget. Raise them if a box is known to
+// be slow to answer.
+$config->mi_connect_timeout = 3;
+$config->mi_timeout = 5;
 
 ?>

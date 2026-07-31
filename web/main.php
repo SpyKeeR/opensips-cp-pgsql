@@ -53,7 +53,7 @@ if (isset($_SESSION['current_tool'])) {
 			// set by each tool footer.php, so absent until one has been rendered
 			if (!isset($_SESSION['user_active_page']))
 				continue;
-			$path .= $_SESSION['user_active_page'];
+			$path .= '/' . $_SESSION['user_active_page'];
 			# check if the module actually exists
 			if (file_exists($path)) {
 				$main_body=$path;

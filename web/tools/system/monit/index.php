@@ -23,7 +23,7 @@
 require_once("../../../../config/session.inc.php");
 require("../../../common/cfg_comm.php");
 
-session_start();
+// session.inc.php has already started the session
 get_priv("monit");
 header("Location: monit.php");
 ?>

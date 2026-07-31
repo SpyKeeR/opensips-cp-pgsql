@@ -49,6 +49,8 @@ function write2json($command, $params_array, $json_url, &$errors){
 
 	$ch = curl_init();
 	curl_setopt($ch, CURLOPT_URL, $json_url);
+	curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $config->mi_connect_timeout ?? 3);
+	curl_setopt($ch, CURLOPT_TIMEOUT, $config->mi_timeout ?? 5);
 	curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
 	curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
 	curl_setopt($ch, CURLOPT_RETURNTRANSFER, TRUE);

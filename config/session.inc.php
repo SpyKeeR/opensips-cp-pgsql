@@ -20,7 +20,9 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
- session_start();
+ // most callers have already started the session; starting it twice is only a notice
+ if (session_status() === PHP_SESSION_NONE)
+     session_start();
 
  if (!isset($_SESSION['user_login'])) {
      echo('<script language="JavaScript">window.open("/cp/index.php?err=2","_parent")</script>');
