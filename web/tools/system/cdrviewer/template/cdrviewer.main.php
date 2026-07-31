@@ -29,10 +29,10 @@ if ( file_exists("../siptrace") && $config_modules["system"]["modules"]["siptrac
 else
 	$tracer = "";
 
-$search_start=$_SESSION['cdrviewer_search_start'];
-$search_end=$_SESSION['cdrviewer_search_end'];
-$search_regexp=$_SESSION['cdrviewer_search_val'];
-$cdr_field = $_SESSION['cdrviewer_search_cdr_field'];
+$search_start=$_SESSION['cdrviewer_search_start'] ?? "";
+$search_end=$_SESSION['cdrviewer_search_end'] ?? "";
+$search_regexp=$_SESSION['cdrviewer_search_val'] ?? "";
+$cdr_field = $_SESSION['cdrviewer_search_cdr_field'] ?? "";
 
 $cdr_table = get_settings_value("cdr_table");
 

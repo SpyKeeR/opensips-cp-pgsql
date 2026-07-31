@@ -24,7 +24,17 @@
 
  if (!isset($_SESSION['user_login'])) {
      echo('<script language="JavaScript">window.open("/cp/index.php?err=2","_parent")</script>');
-     exit();	
+     exit();
  }
-  else $_read_only = $_SESSION['read_only'];
+ else {
+     /* read_only and permission are per-tool and are computed by get_priv().
+      * The frame pages (header.php, menu.php) are not a tool, so no privilege
+      * has been resolved yet when they run: default to the most restrictive
+      * value rather than leaving the keys undefined. */
+     if (!isset($_SESSION['read_only']))
+         $_SESSION['read_only'] = true;
+     if (!isset($_SESSION['permission']))
+         $_SESSION['permission'] = "No permissions";
+     $_read_only = $_SESSION['read_only'];
+ }
 ?>

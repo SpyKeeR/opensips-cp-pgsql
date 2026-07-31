@@ -23,8 +23,8 @@
 
 $sql_search="";
 $sql_vals=array();
-$search_cid=$_SESSION['cl_cid'];
-$search_url=$_SESSION['cl_url'];
+$search_cid=$_SESSION['cl_cid'] ?? "";
+$search_url=$_SESSION['cl_url'] ?? "";
 if($search_cid!="") {
 	$sql_search.=" and cluster_id=?";
 	array_push( $sql_vals, $search_cid);

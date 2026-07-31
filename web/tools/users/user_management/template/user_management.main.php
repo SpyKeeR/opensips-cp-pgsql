@@ -35,8 +35,8 @@ if ($keepoverlay){
 $sql_search="";
 $sql_vals=array();
 
-$search_uname = $_SESSION['lst_uname'];
-$search_domain = $_SESSION['lst_domain'];
+$search_uname = $_SESSION['lst_uname'] ?? "";
+$search_domain = $_SESSION['lst_domain'] ?? "";
 
 ## check what other tools are available
 require("../../../../config/modules.inc.php");

@@ -68,7 +68,9 @@ function prepare_for_select($boxlis){
 }
 
 function get_box_id($current_box){
-	require_once('../../../../config/boxes.load.php');
+	/* plain require: boxes.load.php has to run again to define $boxes in this
+	 * scope, and require_once would skip it once the caller has included it */
+	require('../../../../config/boxes.load.php');
 	foreach ($boxes as $ar) {
 		if ($ar['mi']['conn']==$current_box)
 			return $ar["id"];

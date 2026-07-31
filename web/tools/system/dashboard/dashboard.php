@@ -21,6 +21,10 @@
 */
 
 require_once("../../../common/cfg_comm.php");
+// index.php is bypassed when main.php jumps straight here after login, so the
+// per-tool privileges have to be resolved here too -- as dashboard.info.php and
+// dashboard.refresh.php already do
+get_priv("dashboard");
 require_once("../../../common/mi_comm.php");
 require_once("template/functions.inc.php");
 require("../../../../config/db.inc.php");
@@ -33,6 +37,7 @@ include("lib/db_connect.php");
 require("../../../../config/globals.php");
 require_once("../../../common/forms.php");
 session_load();
+$current_page="current_page_dashboard";
 
 csrfguard_validate();
 

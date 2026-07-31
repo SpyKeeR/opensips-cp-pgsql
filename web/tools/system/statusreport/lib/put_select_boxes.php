@@ -23,7 +23,7 @@
  require_once("../../../common/cfg_comm.php");
  require_once("../../../../config/session.inc.php");
 
- $current_box=$_SESSION['smon_current_box'];  
+ $current_box=$_SESSION['smon_current_box'] ?? "";
 
  if (empty($current_box))
   		$current_box="";

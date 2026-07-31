@@ -60,7 +60,7 @@
 				"dashboard.php?action=edit_panel", // page name
 				"Edit panels" // menu name
 		);
-		if ($_GET['action'] == "add_blank_panel")
+		if (isset($_GET['action']) && $_GET['action'] == "add_blank_panel")
 			$current_req = "dashboard.php?action=edit_panel";
 		$first_item = true;
 		if (!isset($config->menu_item)) echo('<font class="menuItemSelect">&nbsp;</font>');

@@ -22,7 +22,7 @@
 
 require_once("../../../../config/session.inc.php");
 
-$current_box=$_SESSION['srep_current_box'];  
+$current_box=$_SESSION['srep_current_box'] ?? "";
 
 if (empty($current_box))
      $current_box="";

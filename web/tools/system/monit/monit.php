@@ -29,7 +29,7 @@ get_priv("monit");
 require("template/header.php");
 session_load();
 
-$current_box=$_SESSION['monit_current_box'];
+$current_box=$_SESSION['monit_current_box'] ?? "";
 if (empty($current_box))
 $current_box="";
 

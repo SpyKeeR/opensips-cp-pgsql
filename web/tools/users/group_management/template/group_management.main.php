@@ -21,9 +21,9 @@
  */
 
 
-$search_ausername=$_SESSION['grp_username'];
-$search_adomain=$_SESSION['grp_domain'];
-$search_agrp=$_SESSION['grp_grp'];
+$search_ausername=$_SESSION['grp_username'] ?? "";
+$search_adomain=$_SESSION['grp_domain'] ?? "";
+$search_agrp=$_SESSION['grp_grp'] ?? "";
 
 
 $sql_search="";

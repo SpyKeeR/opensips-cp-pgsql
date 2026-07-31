@@ -22,27 +22,27 @@
 
 $sql_search="";
 $sql_vals=array();
-$search_regexp=$_SESSION['tracer_search_regexp'];
+$search_regexp=$_SESSION['tracer_search_regexp'] ?? "";
 if ($search_regexp!="") {
 	$sql_search.=" AND msg ~* ?";
 	array_push( $sql_vals, $search_regexp);
 }
-$search_callid=$_SESSION['tracer_search_callid'];
+$search_callid=$_SESSION['tracer_search_callid'] ?? "";
 if ($search_callid!="") {
 	$sql_search.=" AND callid=?";
 	array_push( $sql_vals, $search_callid);
 }
-$search_traced_user=$_SESSION['tracer_search_traced_user'];
+$search_traced_user=$_SESSION['tracer_search_traced_user'] ?? "";
 if ($search_traced_user!="") {
 	$sql_search.=" AND trace_attrs=?";
 	array_push( $sql_vals, $search_traced_user);
 }
-$search_start=$_SESSION['tracer_search_start'];
+$search_start=$_SESSION['tracer_search_start'] ?? "";
 if ($search_start!="") {
 	$sql_search.=" AND time_stamp>?";
 	array_push( $sql_vals, $search_start);
 }
-$search_end=$_SESSION['tracer_search_end'];
+$search_end=$_SESSION['tracer_search_end'] ?? "";
 if ($search_end!="") {
 	$sql_search.=" AND time_stamp<?";
 	array_push( $sql_vals, $search_end);

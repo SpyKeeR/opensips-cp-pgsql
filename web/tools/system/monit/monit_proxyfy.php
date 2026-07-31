@@ -29,8 +29,8 @@ get_priv("monit");
 session_load();
 require("template/header.php");
 
-$box=$_SESSION['monit_current_box'];
-$var=$_GET['var'];
+$box=$_SESSION['monit_current_box'] ?? "";
+$var=$_GET['var'] ?? "";
 if (isset($_POST['action'])==NULL)
 	$action=NULL;
 else

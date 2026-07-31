@@ -23,9 +23,9 @@
 
 $sql_search="";
 $sql_vals=array();
-$search_groupid=$_SESSION['lb_groupid'];
-$search_dsturi=$_SESSION['lb_dsturi'];
-$search_resources=$_SESSION['lb_resources'];
+$search_groupid=$_SESSION['lb_groupid'] ?? "";
+$search_dsturi=$_SESSION['lb_dsturi'] ?? "";
+$search_resources=$_SESSION['lb_resources'] ?? "";
 
 if(!$_SESSION['read_only']){
 	$colspan = 10;

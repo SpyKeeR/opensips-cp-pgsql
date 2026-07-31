@@ -26,7 +26,7 @@ require("lib/".$page_id.".main.js");
 $sql_search="";
 $sql_vals=array();
 
-$search_dpid=$_SESSION['dialplan_id'];
+$search_dpid=$_SESSION['dialplan_id'] ?? "";
 $dialplan_group = get_settings_value("dialplan_groups");
 $dialplan_group_mode = get_settings_value("dialplan_groups_mode");
 switch ($dialplan_group_mode) {
