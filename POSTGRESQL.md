@@ -492,6 +492,68 @@ box sans monit configuré en ont une vide. Ces box sont maintenant ignorées.
 
 ---
 
+## H. Robustesse et exploitabilité
+
+Corrections décidées après la passe runtime, au-delà de la stricte compatibilité.
+
+### H.1 Aucun timeout sur les requêtes MI
+
+`web/common/mi_comm.php` ne posait ni `CURLOPT_CONNECTTIMEOUT` ni `CURLOPT_TIMEOUT` : une
+box injoignable bloquait le rendu pendant le délai par défaut de curl, **une fois par
+widget** (8 sur le panneau par défaut). Les deux valeurs viennent désormais de
+`config/globals.php` :
+
+```php
+$config->mi_connect_timeout = 3;
+$config->mi_timeout = 5;
+```
+
+Les lectures utilisent `??`, de sorte qu'une page n'ayant pas inclus `globals.php`
+retombe sur les valeurs par défaut sans émettre d'avertissement. → Amont : oui
+
+### H.2 `config/db_schema.pgsql` rejouable
+
+Le script ne supprimait que 2 de ses 9 tables et aucune de ses 7 séquences : un second
+passage mourait sur `relation … already exists`. Un bloc `DROP` unique en tête traite
+maintenant les 9 tables **puis** les 7 séquences — dans cet ordre, une séquence adossée à
+un `DEFAULT nextval()` ne pouvant être supprimée tant que sa table la référence. Les deux
+surcharges de `unix_timestamp()` passent en `CREATE OR REPLACE`, et chaque séquence est
+rattachée à sa colonne par `ALTER SEQUENCE … OWNED BY`, ce qui évite les séquences
+orphelines après un `DROP TABLE` manuel.
+
+> C'est un script d'**installation neuve** : le rejouer sur une base peuplée efface les
+> données OCP — ce qu'il faisait déjà pour `ocp_monitored_stats` et `ocp_monitoring_stats`.
+
+Contrôle de cohérence : 9 tables créées / 9 supprimées, 7 séquences créées / supprimées /
+rattachées, plus aucun `CREATE FUNCTION` sans `OR REPLACE`. → Amont : oui
+
+### H.3 Recherche drouting par `routeid` — cassée, pas seulement injectable
+
+`web/tools/system/drouting/rules.php:274` concaténait `$search_routeid` dans le SQL **et**
+l'empilait dans `$qvalues` : la requête portait donc une valeur liée de plus que de
+placeholders. `pdo_pgsql` prépare nativement et rejette d'emblée, si bien que le filtre par
+route id échouait entièrement ; l'émulation MySQL le masquait. Passé en placeholder, ce qui
+supprime au passage l'injection SQL et le littéral chaîne comparé à une colonne entière.
+→ Amont : oui
+
+### H.4 Restauration de la dernière page consultée
+
+`web/main.php:53` joignait le répertoire de l'outil et le nom de fichier mémorisé **sans
+séparateur**, produisant `tools/system/dispatcherdispatcher.php`. Le `file_exists()` qui
+suit échouait donc toujours et `main.php` retombait silencieusement sur `blank.php`. Le
+séparateur est rétabli : **c'est un changement de comportement assumé**, la fonctionnalité
+n'ayant jamais fonctionné. → Amont : oui
+
+### H.5 `session_start()` appelé deux fois
+
+La plupart des pages démarrent la session puis incluent `config/session.inc.php`, qui la
+redémarrait — d'où les `PHP Notice: Ignoring session_start()`. `session.inc.php` ne démarre
+plus la session que si `session_status() === PHP_SESSION_NONE`, et
+`monit/index.php` perd son appel redondant, le fichier incluant déjà `session.inc.php`
+trois lignes plus haut. → Amont : oui
+
+---
+
 ## Note — `-32601 Method not found` sur les commandes MI
 
 **Ce n'est pas un défaut d'OCP.** Une commande MI n'est enregistrée par OpenSIPS que si le
@@ -528,10 +590,9 @@ Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.
 
 ### Schéma
 
-- Les séquences sont créées sans `OWNED BY` et il n'y a de `DROP … IF EXISTS` que sur 2
-  des 9 tables : le script n'est pas rejouable (`relation … already exists`).
-- `admin_id_seq` (L.1) est hors de la convention de nommage `<table>_id_seq` suivie par
-  toutes les autres séquences.
+- `admin_id_seq` est hors de la convention de nommage `<table>_id_seq` suivie par toutes
+  les autres séquences. Renommer n'affecterait que les installations neuves, mais créerait
+  une divergence avec les bases déjà déployées : laissé tel quel.
 - Types laxistes hérités de la conversion : `text` partout au lieu des `varchar(N)`
   d'origine, `smonitcharts` déclarée `NULL` alors que MySQL la veut `NOT NULL`,
   `ocp_db_config` avec des `DEFAULT ''` sur des colonnes que MySQL laisse sans défaut.
@@ -543,8 +604,6 @@ Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.
 
 ### Code
 
-- `web/tools/system/drouting/rules.php:274` — `routeid='".$search_routeid."'` concaténé :
-  injection SQL, et littéral de type chaîne comparé à une colonne entière.
 - Comparaisons `=` sur `username` / `domain` (authentification, gestion des utilisateurs,
   drouting/groups) : MySQL les résolvait sans tenir compte de la casse via sa collation,
   PostgreSQL non. Le comportement change donc pour ces écrans. **Hors périmètre** : le code
@@ -555,24 +614,13 @@ Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.
   de l'utilisateur, mais aucune validation ne le garantit structurellement.
 - Les ~30 copies de `lib/db_connect.php` dupliquent le même code de connexion PDO. Aucune
   incidence PostgreSQL, mais toute évolution du DSN doit être répétée 30 fois.
-- `web/common/mi_comm.php` — **aucun `CURLOPT_TIMEOUT` ni `CURLOPT_CONNECTTIMEOUT`** n'est
-  posé sur les appels MI. Une box injoignable ou lente bloque le rendu de la page pendant
-  le délai par défaut de curl, et le dashboard émet un appel MI **par widget**. C'est le
-  candidat le plus probable pour une lenteur de chargement perçue. Un plafond de quelques
-  secondes bornerait le pire cas ; il ferait en revanche échouer une box réellement lente
-  qui répond aujourd'hui.
-- `web/main.php:50-53` — le bloc qui restaure la dernière page consultée d'un outil
-  concatène `tools/<groupe>/<outil>` et `$_SESSION['user_active_page']` **sans séparateur**,
-  produisant `tools/system/dispatcherdispatcher.php`. Le `file_exists()` qui suit échoue
-  toujours, donc la fonctionnalité est morte depuis l'origine et `main.php` retombe sur
-  `blank.php` — ce que confirme le journal d'accès. Corriger le séparateur **activerait**
-  un code jamais exécuté : c'est un changement de comportement, pas une correction
-  d'avertissement, et il est laissé au choix du mainteneur.
 - `web/tools/system/dashboard/template/menu.php:71` — `$_SESSION['config']['panels'][$current_tab]`
   est indexé avec un `$current_tab` qui peut ne correspondre à aucun panneau. Non observé
   en journal, mais de la même famille que G.5.
-- `config/session.inc.php:23` — `session_start()` est appelé alors qu'une session est déjà
-  active sur les pages qui incluent le fichier après un `session_start()` propre, d'où les
-  `PHP Notice: Ignoring session_start()`. Inoffensif mais bruyant ; le corriger suppose de
-  décider quelle couche est responsable de démarrer la session, ce qui touche à
-  l'initialisation de l'authentification.
+- `web/tools/system/drouting/rules.php:267-285` — les filtres `$_SESSION['rules_search_*']`
+  sont lus sans valeur par défaut, comme l'étaient les templates traités en G.9. Ils n'ont
+  pas déclenché d'avertissement au journal (la page n'a pas été visitée dans cet état),
+  mais relèvent de la même famille.
+- Les tables OpenSIPS elles-mêmes (`subscriber`, `dispatcher`, `dr_*`, `location`…) ne sont
+  pas du ressort d'OCP : leur schéma PostgreSQL vient de `scripts/postgres/` d'OpenSIPS.
+  Toute anomalie de type ou d'index de ce côté se corrige en amont d'OpenSIPS.
