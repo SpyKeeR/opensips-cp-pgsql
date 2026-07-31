@@ -342,36 +342,183 @@ language="JavaScript">`, inclus côté serveur par `require("lib/".$page_id.".ma
 VSCode les analyse comme du JS et butte sur la balise. Les renommer casserait toutes les
 inclusions.
 
-### Passe runtime restant à faire
-
-Les corrections ci-dessus couvrent les avertissements dont la cause est **établie par
-analyse statique**. La passe runtime prévue n'a pas pu être exécutée dans
-l'environnement de développement (pas de serveur PostgreSQL ni d'Apache disponible) :
-elle reste à faire sur la machine Debian cible.
-
-```apache
-# vhost de test
-php_value error_reporting E_ALL
-php_flag display_errors On
-```
-
-Parcourir l'intégralité de l'interface **en compte admin puis en compte read-only**, et
-vérifier que le log Apache est exempt de `PHP Warning` et `PHP Deprecated`. Les zones à
-surveiller en priorité, car elles lisent `$_POST[$attr]` en boucle sur des clés issues de
-la configuration :
-
-- `web/tools/admin/boxes_config/boxes_config.php:56` et `:143`
-- `web/tools/admin/boxes_config/system_config.php:55` et `:135`
-- `web/tools/admin/tools_config/tools_config.php:87` et `:107`
-
-Un champ de type `checklist` dont aucune case n'est cochée ne poste rien : c'est le cas de
-figure le plus susceptible de produire un `Undefined array key` résiduel.
-
 ### Vérification
 
 `php -l` sur les 4 fichiers modifiés. Les variables `$search_*` ont été auditées dans
 l'ensemble de `web/` : plus aucune n'est assignée sans être relue, ce qui était la
 signature du défaut de `rules.main.php:81`.
+
+---
+
+## G. Passe runtime sur installation réelle
+
+Installation neuve (base `opensips` + OCP), parcours complet de l'interface, analyse des
+journaux Apache. Cette passe a révélé une seconde vague de défauts que l'analyse statique
+ne pouvait pas voir, dont **six fatals**.
+
+### G.1 Constantes indéfinies utilisées comme indices de tableau
+
+`$options[0][value]` s'appuie sur le comportement PHP 7 « une constante inconnue se
+dégrade en chaîne », **supprimé en PHP 8** où il lève une `Error` fatale.
+
+| Fichier | Ligne | Déclencheur | Amont |
+|---|---|---|---|
+| `web/tools/users/alias_management/lib/functions.inc.php` | 56, 106 | `$options[0][value]` / `[label]` — atteint dès qu'il n'existe **qu'un seul** domaine ou type d'alias, c'est-à-dire le cas courant sur une installation neuve. Toutes les pages Alias Management mouraient | oui |
+| `web/tools/users/user_management/lib/functions.inc.php` | 44 | `$options[0][label]`, même fonction dupliquée | oui |
+| `web/tools/system/dispatcher/template/dashboard_widgets/dispatching_widget.php` | 98 | `set_status(STATUS_WARN)` non qualifié alors que tous les appels voisins utilisent `widget::STATUS_CRIT`. Latent jusqu'à ce qu'une destination passe en `probing` | oui |
+| `web/tools/system/drouting/template/dashboard_widgets/gateways_widget.php` | 84 | idem | oui |
+
+### G.2 `count(*)` suivi d'un `ORDER BY` — spécifique PostgreSQL
+
+`web/tools/system/dispatcher/template/dispatcher.main.php:205-207` construisait un seul
+`$sql_command` servant à la fois au comptage et au SELECT paginé, d'où :
+
+```sql
+select count(*) from dispatcher order by setid asc
+```
+
+PostgreSQL refuse (`column "dispatcher.setid" must appear in the GROUP BY clause or be
+used in an aggregate function`), MySQL l'accepte silencieusement. Séparé en
+`$sql_count` / `$sql_command`, ce qui est **déjà la convention** dans drouting
+(`gateways.main.php:195`, `rules.main.php:161`, `carriers.main.php:134`). C'était le seul
+site du dépôt où l'`ORDER BY` fuyait dans le comptage. → Amont : oui
+
+### G.3 Le transport MI renvoyait deux valeurs fausses différentes
+
+`web/common/mi_comm.php` — `write2json()` renvoyait `false` sur échec curl mais `NULL`
+sur tous les autres chemins d'erreur, alors que **tous** les appelants ne testent que
+`is_null()`. Un échec de transport franchissait donc les gardes et arrivait jusqu'aux
+`count()` et aux indices de tableau sous forme de booléen : c'est l'origine des
+avertissements « array offset on value of type bool » et des fatals de
+`drouting/gateways.main.php:187` et `rtpengine.main.php:37`.
+
+Tous les chemins d'échec renvoient désormais `NULL`. La réponse est en outre validée
+comme un tableau portant `result` ou `error` avant d'être déréférencée : un corps non-JSON
+(page d'erreur de proxy, réponse tronquée) n'atteint plus `array_key_exists()` sous forme
+de `null`, ce qui était un `TypeError` en puissance. → Amont : oui
+
+### G.4 Appels MI déréférencés sans garde
+
+Une commande MI **n'existe pas** tant que le module OpenSIPS correspondant n'est pas
+chargé : la réponse `-32601 Method not found` est légitime et doit dégrader proprement.
+
+| Fichier | Problème | Amont |
+|---|---|---|
+| `rtpproxy/template/rtpproxy.main.php:46` | bouclait sur `count($message)` au lieu du `$data_no` que sa propre garde venait de calculer — le jumeau `rtpengine.main.php:45` est correct | oui |
+| `dispatcher/…/dispatching_widget.php:80-92` | parcourait la sortie de `ds_list` sans aucune garde | oui |
+| `user_management/…/registered_users_widget.php:37-39` | lisait les statistiques `usrloc:*`, absentes tant que le module `usrloc` n'est pas chargé | oui |
+| `dashboard/…/pkg_widget.php:49` | `compute_info()` sort en erreur sans initialiser `top_loaded_info`, que le rendu parcourt ensuite. Les deux propriétés sont désormais initialisées à `array()` | oui |
+| `dashboard/…/shmem_widget.php:35-37` | idem pour les trois statistiques `shmem:*` | oui |
+| `mi/lib/functions.inc.php:29` | comptait la réponse de `which` sans la vérifier | oui |
+
+`dispatching_widget` déclare également `$partition` et `$set`, dont l'affectation
+implicite est une **création de propriété dynamique dépréciée en PHP 8.2**.
+
+### G.5 Privilèges jamais résolus sur le dashboard post-login
+
+`read_only` et `permission` sont des valeurs **par outil**, calculées par `get_priv()`,
+qui vit dans le `index.php` de chaque outil. Après authentification, `main.php` saute
+directement à `dashboard.php` : `index.php` est court-circuité et aucune des deux clés
+n'est jamais définie. D'où les avertissements de `config/session.inc.php:29`,
+`dashboard.main.php:47,51`, `dashboard/template/menu.php:28` et `cfg_comm.php:183`.
+
+`dashboard.php` appelle désormais `get_priv("dashboard")`, comme le font déjà ses propres
+frères `dashboard.info.php:24` et `dashboard.refresh.php:24`. `config/session.inc.php`
+établit en complément les deux clés pour les pages de cadre (`header.php`, `menu.php`),
+qui ne sont pas un outil et n'ont donc aucun privilège à résoudre ; il retient la valeur
+**la plus restrictive**. Aucun template d'outil n'est affecté, `get_priv()` s'exécutant
+avant leur rendu. → Amont : oui
+
+Le dashboard était par ailleurs le seul outil à ne jamais affecter `$current_page`, que
+tous les autres définissent comme `"current_page_<outil>"` : `$_SESSION[$current_page]`
+indexait donc sur `null`.
+
+### G.6 `require_once` dans une fonction, pour un fichier qui définit des variables
+
+`statusreport/lib/functions.inc.php:118` et `tracer/lib/functions.inc.php:71` résolvent un
+identifiant de box via trois fonctions sœurs. Deux utilisent `require` et fonctionnent, la
+troisième utilise `require_once`. Comme `statusreport.php:28` et `tracer.php:28` incluent
+déjà `boxes.load.php` au niveau fichier, le `require_once` est un no-op et `$boxes` n'est
+**jamais** défini dans la portée locale de la fonction. Aligné sur les sœurs. → Amont : oui
+
+### G.7 Paramètres `json` dont la valeur par défaut est une chaîne
+
+`session_load_from_tool()` (`cfg_comm.php:411,429`) applique `json_decode()` aux valeurs
+de type `json` venant de la base : les consommateurs attendent donc légitimement un
+tableau. La plupart des paramètres `json` ont bien `"default" => array()` ; deux avaient
+`""`, ce qui faisait boucler `keepalived.main.php:32` sur une chaîne.
+
+- `config/tools/system/keepalived/settings.inc.php` — `machines` → `array()`
+- `config/tools/system/smonitor/settings.inc.php` — `groups` → `array()`
+
+`config/tools/system/drouting/settings.inc.php` — `sockets` **garde volontairement** sa
+valeur par défaut chaîne : `gateways.form.php:47` et `gateways.test.inc.php:63` la
+comparent à `""` pour choisir entre un champ texte libre et une liste déroulante, or
+`array() == ""` est **faux** en PHP 8. La changer casserait le formulaire gateway.
+
+### G.8 Lecture hors bornes et `explode()` sans séparateur
+
+`smonitor/lib/functions.inc.php:70` fait délibérément tourner sa boucle un cran au-delà du
+dernier match pour vider le compteur du dernier module et produire la sentinelle vide dont
+dépendent les deux lignes suivantes (`count($modules[0]) - 1`) — mais en indexant hors
+bornes. L'intention est désormais explicite, le comportement inchangé.
+
+`monit/lib/functions.inc.php:168-174` découpait une chaîne `hôte:port` sans vérifier la
+présence du `:`, tant pour son argument que pour la connexion monit de chaque box — or les
+box sans monit configuré en ont une vide. Ces box sont maintenant ignorées.
+
+### G.9 Divers, tous de la même famille
+
+| Fichier | Ligne | Problème | Amont |
+|---|---|---|---|
+| `mi/template/mi.main.php` | 63 | `sizeof($_SESSION['mi_command'])` — **fatal** sur session neuve et juste après « clear history », qui `unset` précisément cette clé | oui |
+| `mi/mi.php` | 31, 47, 135 | `$_GET['action']` lu sans garde à trois endroits, alors que tous les autres outils le normalisent une fois en `$action` | oui |
+| `mi/lib/functions.inc.php` + 4 outils | — | `$box_val` est **mort** : déclaré `global` dans quatre `show_boxes()` et jamais affecté nulle part. Seul le fichier MI omet la déclaration, d'où l'avertissement isolé. Retiré des cinq ; le formulaire rendu est identique octet pour octet | oui |
+| `cdrviewer/cdrviewer.php` | 108 | `$export` jamais affecté — c'est le `name` de son propre bouton d'export | oui |
+| `keepalived/keepalived.php` | 58 | `$errors` jamais initialisé alors qu'il est affiché en fin de page | oui |
+| `tviewer/lib/functions.inc.php` | 251 | clé optionnelle `disabled` traitée comme obligatoire, alors que `events` est correctement gardée deux lignes plus bas | oui |
+| `tviewer/template/tviewer.main.php` | 128 | idem pour `default_value` | oui |
+| `cfg_comm.php` | 77-88 | `get_priv()` lit `user_tabs`/`user_priv` sur session expirée. Bascule désormais vers « No permissions », ce qui laisse `header.php` rediriger vers la page de login | oui |
+| `cfg_comm.php` | 185 | `display_settings_button()` supposait que l'existence de `settings.inc.php` implique la déclaration de `$config` — faux pour `mi`, dont le fichier de réglages est vide | oui |
+| `main.php` | 53 | `$_SESSION['user_active_page']`, posé par chaque `footer.php` d'outil, donc absent tant qu'aucun n'a été rendu | oui |
+| `dashboard/template/header.php` | 27 | `$_GET['panel_id']`, absent tant qu'aucun panneau n'est choisi | oui |
+| `dashboard/template/menu.php` | 63 | `$_GET['action']` non gardé, alors que les lignes 46 et 52 le gardent correctement | oui |
+| 8 templates de recherche | — | filtres `$_SESSION['<outil>_search_*']` lus avant toute recherche. Chaque template compare la valeur à `""` juste après : une clé absente **signifie** « pas de filtre », c'est désormais écrit ainsi. Couvre cdrviewer, clusterer, dialplan, dispatcher, loadbalancer, siptrace, group_management, user_management, plus les clés de box courante de statusreport, tracer, smonitor et monit | oui |
+
+### Vérification
+
+`php -l` sur les 37 fichiers modifiés. Sur la machine cible : `error_reporting E_ALL` et
+`display_errors On`, parcours complet en compte admin **puis** en compte read-only.
+
+---
+
+## Note — `-32601 Method not found` sur les commandes MI
+
+**Ce n'est pas un défaut d'OCP.** Une commande MI n'est enregistrée par OpenSIPS que si le
+module qui la fournit est chargé. Sur une installation où seuls `httpd` et `mi_http` sont
+présents, les commandes **de cœur** répondent (`get_statistics`, `ps`, `which`) — ce qui
+explique que les widgets PKG et Shared Memory affichent des valeurs — tandis que toutes
+les commandes de module renvoient légitimement `-32601` :
+
+| Commande | Module OpenSIPS requis |
+|---|---|
+| `ds_list`, `ds_set_state`, `ds_reload` | `dispatcher` |
+| `dr_gw_status`, `dr_carrier_status`, `dr_reload_status` | `drouting` |
+| `rtpproxy_show`, `rtpproxy_enable` | `rtpproxy` |
+| `rtpengine_show`, `rtpengine_enable` | `rtpengine` |
+| `lb_status` | `load_balancer` |
+| `dlg_list`, `profile_get_size` | `dialog` |
+| `clusterer_list*` | `clusterer` |
+| `sr_list_reports`, `sr_get_status` | `status_report` |
+| `trace`, `trace_start`, `trace_stop` | `siptrace` / `tracer` |
+| `ul_show_contact`, `ul_rm_contact` | `usrloc` |
+
+De même, `Undefined array key "usrloc:location-users"` signifie que la statistique
+n'existe pas parce que `usrloc` n'est pas chargé, et non que la réponse est malformée.
+
+Le travail d'OCP consiste donc à **dégrader proprement**, ce que traitent G.3 et G.4 : la
+page se rend, le widget affiche zéro ou vide, et l'erreur MI reste visible. Pour obtenir
+les données, il faut charger les modules correspondants dans `opensips.cfg`.
 
 ---
 
@@ -408,3 +555,24 @@ Consignés pour ne pas les reperdre ; hors périmètre des corrections en cours.
   de l'utilisateur, mais aucune validation ne le garantit structurellement.
 - Les ~30 copies de `lib/db_connect.php` dupliquent le même code de connexion PDO. Aucune
   incidence PostgreSQL, mais toute évolution du DSN doit être répétée 30 fois.
+- `web/common/mi_comm.php` — **aucun `CURLOPT_TIMEOUT` ni `CURLOPT_CONNECTTIMEOUT`** n'est
+  posé sur les appels MI. Une box injoignable ou lente bloque le rendu de la page pendant
+  le délai par défaut de curl, et le dashboard émet un appel MI **par widget**. C'est le
+  candidat le plus probable pour une lenteur de chargement perçue. Un plafond de quelques
+  secondes bornerait le pire cas ; il ferait en revanche échouer une box réellement lente
+  qui répond aujourd'hui.
+- `web/main.php:50-53` — le bloc qui restaure la dernière page consultée d'un outil
+  concatène `tools/<groupe>/<outil>` et `$_SESSION['user_active_page']` **sans séparateur**,
+  produisant `tools/system/dispatcherdispatcher.php`. Le `file_exists()` qui suit échoue
+  toujours, donc la fonctionnalité est morte depuis l'origine et `main.php` retombe sur
+  `blank.php` — ce que confirme le journal d'accès. Corriger le séparateur **activerait**
+  un code jamais exécuté : c'est un changement de comportement, pas une correction
+  d'avertissement, et il est laissé au choix du mainteneur.
+- `web/tools/system/dashboard/template/menu.php:71` — `$_SESSION['config']['panels'][$current_tab]`
+  est indexé avec un `$current_tab` qui peut ne correspondre à aucun panneau. Non observé
+  en journal, mais de la même famille que G.5.
+- `config/session.inc.php:23` — `session_start()` est appelé alors qu'une session est déjà
+  active sur les pages qui incluent le fichier après un `session_start()` propre, d'où les
+  `PHP Notice: Ignoring session_start()`. Inoffensif mais bruyant ; le corriger suppose de
+  décider quelle couche est responsable de démarrer la session, ce qui touche à
+  l'initialisation de l'authentification.
