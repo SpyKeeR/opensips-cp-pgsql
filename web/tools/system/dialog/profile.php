@@ -44,7 +44,7 @@ if ($action=="delete")
 {
 	if(!$_SESSION['read_only']){
 
-		$id=trim($_GET['id']);
+		$id=trim($_POST['id']);
 	        $mi_connectors=get_proxys_by_assoc_id(get_settings_value('talk_to_this_assoc_id'));
         	for ($i=0;$i<count($mi_connectors);$i++){
 				mi_command( "dlg_end_dlg", array("dialog_id"=>$id),  $mi_connectors[$i], $errors);
