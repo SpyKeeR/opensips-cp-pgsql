@@ -28,6 +28,10 @@
      exit();
  }
 
+ // name the panel account in the web server's access log: %{ocp_user}n
+ if (function_exists('apache_note'))
+     apache_note('ocp_user', $_SESSION['user_login']);
+
  /*
   * Per-tool authorization gate.
   *

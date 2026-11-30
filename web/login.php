@@ -39,6 +39,10 @@
  if (isset($_POST['password'])) $password = $_POST['password'];
   else $password = "";
 
+ // the account tried, for the web server's access log: %{ocp_user}n
+ if (function_exists('apache_note') && $name !== "")
+	apache_note('ocp_user', $name);
+
  if ($name=="" || $password=="") {
   				      $log = "[NOK] [".date("d-m-Y")." ".date("H:i:s")."] '$name' / '$password' from '".$_SERVER['REMOTE_ADDR']."'\n";
                                       header("Location:index.php?err=1");
