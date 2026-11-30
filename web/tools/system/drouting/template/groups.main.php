@@ -35,7 +35,7 @@
 				    $sql_search.=" and username=?";
 				    array_push( $sql_vals, $search_username);
 			    } else {
-				    $sql_search.=" and username like ?";
+				    $sql_search.=" and username ilike ?";
 				    array_push( $sql_vals, str_replace("*","%",$search_username));
 			    }
  }
@@ -46,7 +46,7 @@
 				  $sql_search.=" and domain=?";
 				  array_push( $sql_vals, $search_domain);
 			  } else {
-				  $sql_search.=" and domain like ?";
+				  $sql_search.=" and domain ilike ?";
 				  array_push( $sql_vals, str_replace("*","%",$search_domain));
                           }
  }
@@ -57,7 +57,7 @@
  }
  $search_description=$_SESSION['groups_search_description'];
  if ($search_description!="") {
-	 $sql_search.=" and description like ?";
+	 $sql_search.=" and description ilike ?";
 	 array_push( $sql_vals, str_replace("*","%",$search_description));
  }
 ?>

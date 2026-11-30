@@ -318,7 +318,7 @@ if ($action=="search")
 			}
 			$search_description=$_SESSION['carriers_search_description'];
 			if ($search_description!="") {
-				$sql_search.=" and description like ?";
+				$sql_search.=" and description ilike ?";
 				$qvalues[] = "%".$search_description."%";
 			}
 			$sql = "delete from ".$table." where (1=1) ".$sql_search;

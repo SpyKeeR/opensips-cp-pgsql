@@ -71,7 +71,7 @@ if($search_setid!="") {
 }
 
 if ( $search_sock!="" ) {
-	$sql_search.=" and rtpproxy_sock like ?";
+	$sql_search.=" and rtpproxy_sock ilike ?";
 	$sql_values[] = "%".$search_sock."%";
 } else {
 	$sql_search.=" and rtpproxy_sock like '%'";		

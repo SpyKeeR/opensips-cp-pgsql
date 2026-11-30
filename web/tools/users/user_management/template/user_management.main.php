@@ -59,7 +59,7 @@ if ($search_uname !="") {
 	if (strpos($search_uname,"%")===false)
 		$sql_search.=" AND s.username = ?";
 	else
-		$sql_search.=" AND s.username like ?";
+		$sql_search.=" AND s.username ilike ?";
 	array_push( $sql_vals, $search_uname);
 }
 if (($search_domain!="ANY") && ($search_domain!="")) {
@@ -70,7 +70,7 @@ foreach (get_settings_value("subs_extra") as $key => $value) {
 	if (!isset($value["searchable"]) || !$value["searchable"])
 		continue;
 	if (isset($_SESSION['extra_'.$key]) && $_SESSION['extra_'.$key] != "") {
-		$sql_search.=" AND s.".$key." like ?";
+		$sql_search.=" AND s.".$key."::text ilike ?";
 		array_push( $sql_vals, '%'.$_SESSION['extra_'.$key].'%');
 	}
 }

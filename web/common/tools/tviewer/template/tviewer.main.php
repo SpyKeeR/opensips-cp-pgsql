@@ -29,7 +29,7 @@ foreach ($custom_config[$module_id][$_SESSION[$module_id]['submenu_item_id']]['c
 	if (isset($_SESSION[$key]))
 		if ($_SESSION[$key] != "") {
 			if ($value["type"] == "text" && (!isset($value['search_exact_match']) || !$value['search_exact_match'])) {
-				$where.=" and ".$key." like ?";
+				$where.=" and ".$key."::text ilike ?";
 				$qvalues[] = "%".$_SESSION[$key]."%";
 			} else {
 				$where.=" and ".$key." = ?";

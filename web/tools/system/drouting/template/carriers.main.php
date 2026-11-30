@@ -43,7 +43,7 @@
 
  $search_description=$_SESSION['carriers_search_description'];
  if ($search_description!="") {
-	 $sql_search.=" and description like ?";
+	 $sql_search.=" and description ilike ?";
 	 array_push( $sql_vals, "%".$search_description."%");
  }
 ?>

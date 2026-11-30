@@ -30,7 +30,7 @@ if($search_cid!="") {
 	array_push( $sql_vals, $search_cid);
 }
 if($search_url!="") {
-	$sql_search.=" and url like ?";
+	$sql_search.=" and url ilike ?";
 	array_push( $sql_vals, "%".$search_url."%");
 }
 

@@ -240,7 +240,7 @@ if ($action=="search")
 		if($rtpengine_sock =="") { 
 			$query .= " AND socket LIKE %";
 		}else {
-			$query .= " AND socket LIKE ?"; 
+			$query .= " AND socket ILIKE ?"; 
 			$qvalues[] = "%" . $rtpengine_sock . "%";
 		}
 

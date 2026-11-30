@@ -217,17 +217,17 @@ if ($action=="dp_act")
 		$qvalues = array();
 		if ( $_POST['address_src'] != "" ) {
 			$src_ip = $_POST['address_src'];
-			$sql_query .= " AND ip like ?";
+			$sql_query .= " AND ip ilike ?";
 			$qvalues[] = $src_ip;
 		}
 		if ( $_POST['address_proto'] != "" ) {
 			$proto = $_POST['address_proto'];
-			$sql_query .= " AND proto like ?";
+			$sql_query .= " AND proto ilike ?";
 			$qvalues[] = $proto;
 		}
 		if ( $_POST['address_port'] != "" ) {
 			$proto = $_POST['address_port'];
-			$sql_query .= " AND port like ?";
+			$sql_query .= " AND port::text ilike ?";
 			$qvalues[] = $port;
 		}
 		$sql = "SELECT * FROM ".$table." WHERE (1=1) " .$sql_query;

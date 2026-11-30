@@ -232,12 +232,12 @@ if ($action=="dp_act")
 		$sql_vals = array();
         	if( $_POST['username'] != "" ) {
                         $group_username = $_POST['username'];
-                        $sql_query .= " AND username like ?";
+                        $sql_query .= " AND username ilike ?";
 			array_push( $sql_vals, "%".$group_username."%");
                 }
                 if( ($_POST['domain']!="ANY") && ($_POST['domain']!="") ) {
 			$group_domain = $_POST['domain'];
-                        $sql_query .= " AND domain like ?";
+                        $sql_query .= " AND domain ilike ?";
 			array_push( $sql_vals, $group_domain);
 		}
 		if ($_POST['group']!="ANY"){

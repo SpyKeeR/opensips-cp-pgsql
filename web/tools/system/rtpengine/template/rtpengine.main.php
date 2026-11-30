@@ -70,7 +70,7 @@ if($search_setid!="") {
 }
 
 if ( $search_sock!="" ) {
-	$sql_search.=" and socket like ?";
+	$sql_search.=" and socket ilike ?";
 	$sql_values[] = "%".$search_sock."%";
 } else {
 	$sql_search.=" and socket like '%'";		

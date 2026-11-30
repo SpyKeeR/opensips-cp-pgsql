@@ -265,7 +265,7 @@ if ($action=="search")
 					$sql_search.=" and prefix=?";
 					$qvalues[] = $search_prefix;
 				} else {
-					$sql_search.=" and prefix like ?";
+					$sql_search.=" and prefix ilike ?";
 					$qvalues[] = str_replace("*","%",$search_prefix);
 				}
 			}
@@ -284,12 +284,12 @@ if ($action=="search")
 			}
 			$search_attrs=$_SESSION['rules_search_attrs'];
 			if ($search_attrs!="") {
-				$sql_search.=" and attrs like ?";
+				$sql_search.=" and attrs ilike ?";
 				$qvalues[] = "%".$search_attrs."%";
 			}
 			$search_description=$_SESSION['rules_search_description'];
 			if ($search_description!="") {
-				$sql_search.=" and description like ?";
+				$sql_search.=" and description ilike ?";
 				$qvalues[] = "%".$search_description."%";
 			}
 			$sql = "delete from ".$table." where (1=1) ".$sql_search;

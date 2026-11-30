@@ -27,15 +27,15 @@ $search_uname = isset($_SESSION['list_uname'])?$_SESSION['list_uname']:"";
 $search_fname = isset($_SESSION['list_fname'])?$_SESSION['list_fname']:"";
 $search_lname = isset($_SESSION['list_lname'])?$_SESSION['list_lname']:"";
 if($search_uname !="") {
-	$sql_search.=" AND username like ?";
+	$sql_search.=" AND username ilike ?";
 	array_push( $sql_vals, $search_uname."%");
 }
 if($search_fname !="") {
-	$sql_search.=" and first_name like ?";
+	$sql_search.=" and first_name ilike ?";
 	array_push( $sql_vals, $search_fname."%");
 }
 if($search_lname !="") {
-	$sql_search.=" and last_name like ?";
+	$sql_search.=" and last_name ilike ?";
 	array_push( $sql_vals, $search_lname."%");
 }
 

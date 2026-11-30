@@ -30,7 +30,7 @@ $sql_search="";
 $sql_vals=array();
 
 if ($search_ausername !="") {
-	$sql_search.=" and username like ?";
+	$sql_search.=" and username ilike ?";
 	array_push( $sql_vals, "%".$search_ausername."%");
 }
 if (($search_adomain != 'ANY') && ($search_adomain != "")) {
