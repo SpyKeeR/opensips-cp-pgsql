@@ -80,8 +80,11 @@
          }
      }
 
-     $is_super = (($_SESSION['user_tabs'] ?? '') === '*' ||
-                  ($_SESSION['user_priv'] ?? '') === '*');
+     // Only "all" permissions make a superadmin. list_admins stores
+     // available_tools="all" whenever every enabled tool is ticked, whatever
+     // the permission picked for each: such a grant keeps its per-tool
+     // permissions and never reaches the Admin tools.
+     $is_super = (($_SESSION['user_priv'] ?? '') === '*');
 
      if ($tool === null) {
          // Scripts under web/tools/admin/ that no listed module claims (e.g.
@@ -101,8 +104,24 @@
          return;
      }
 
-     $tabs  = explode(',', $_SESSION['user_tabs'] ?? '');
      $privs = explode(',', $_SESSION['user_priv'] ?? '');
+     if (($_SESSION['user_tabs'] ?? '') === '*') {
+         // "all" tools: the permissions are positional, in the order of
+         // get_modules(), i.e. of the enabled tools in modules.inc.php
+         $tabs = array();
+         foreach ($config_modules as $gattr) {
+             if (empty($gattr['enabled']) || !isset($gattr['modules']))
+                 continue;
+             foreach ($gattr['modules'] as $key => $mattr)
+                 if (!empty($mattr['enabled']))
+                     $tabs[] = $key;
+         }
+         // tools enabled or disabled since the grant: the positions no
+         // longer match, fall back to read-only everywhere
+         if (count($tabs) != count($privs))
+             $privs = array_fill(0, count($tabs), 'read-only');
+     } else
+         $tabs = explode(',', $_SESSION['user_tabs'] ?? '');
      $idx = array_search($tool, $tabs, true);
      if ($idx === false) {
          $_SESSION['permission'] = 'No permissions';
