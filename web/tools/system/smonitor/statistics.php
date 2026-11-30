@@ -108,7 +108,7 @@ if ($action == "add_modify_statistic") {
 
 	$input = json_encode($form_input);
 	
-	$sql = "REPLACE INTO ocp_extra_stats (\"name\", \"input\", \"tool\", \"class\", box_id) VALUES (?,?,?,?,?);";
+	$sql = "INSERT INTO ocp_extra_stats (\"name\", \"input\", \"tool\", \"class\", box_id) VALUES (?,?,?,?,?);";
 		$stm = $link->prepare($sql);
 		if ($stm === false) {
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
@@ -130,7 +130,7 @@ if ($action == "modify_statistic") {
 
 	$input = json_encode($form_input);
 	
-	$sql = "UPDATE ocp_monitoring_stats SET name= CONCAT('custom:', (SELECT tool from ocp_extra_stats where id = ?), ':', ?) where name=  
+	$sql = "UPDATE ocp_monitoring_stats SET name= CONCAT('custom:', (SELECT tool from ocp_extra_stats where id = ?), ':', ?::text) where name=
 	(SELECT CONCAT('custom:', tool, ':',name) from ocp_extra_stats where id = ?)";
 	$stm = $link->prepare($sql);
 	if ($stm === false) {
@@ -143,7 +143,7 @@ if ($action == "modify_statistic") {
 		$info="Stat was added";
 	}
 
-	$sql = "UPDATE ocp_monitored_stats SET name= CONCAT('custom:', (SELECT tool from ocp_extra_stats where id = ?), ':', ?) where name=  
+	$sql = "UPDATE ocp_monitored_stats SET name= CONCAT('custom:', (SELECT tool from ocp_extra_stats where id = ?), ':', ?::text) where name=
 	(SELECT CONCAT('custom:', tool, ':',name) from ocp_extra_stats where id = ?)";
 	$stm = $link->prepare($sql);
 	if ($stm === false) {
