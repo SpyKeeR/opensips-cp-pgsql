@@ -47,9 +47,17 @@ class cdr_widget extends widget
       "count(*) filter (where time < now() and time > now() - interval '1 week') as last_week, ".
       "count(*) filter (where time < now() - interval '1 week' and time > now() - interval '2 weeks') as prev_week ".
       "from ".$cdr_table;
-		$stm = $link->prepare($sql);
-		$stm->execute();
-		$row = $stm->fetch(PDO::FETCH_ASSOC);
+		// a missing or unreadable CDR table (cdrviewer's cdr_table setting) must not
+		// take the whole dashboard down: log why, show the counts as unavailable
+		try {
+			$stm = $link->prepare($sql);
+			$stm->execute();
+			$row = $stm->fetch(PDO::FETCH_ASSOC);
+		} catch (PDOException $e) {
+			error_log("cdr_widget: cannot count the CDRs in ".$cdr_table.": ".$e->getMessage());
+			$row = array_fill_keys(array('total', 'today', 'yesterday', 'last_week', 'prev_week'), "n/a");
+			$this->set_status(widget::STATUS_CRIT);
+		}
 		$this->total_cdrs = $row['total'];
 		$this->today_cdrs = $row['today'];
 		$this->yesterday_cdrs = $row['yesterday'];
