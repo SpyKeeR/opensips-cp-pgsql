@@ -53,23 +53,24 @@ if ($action=="modify_params")
 		$values = array();
 		foreach ($system_params as $attr => $params){
 			if ($params['show_in_edit_form']) {
-				$update_query .= "\"".$attr."\"=?, ";
+				$update_query .= "\"".$attr."\"=EXCLUDED.\"".$attr."\", ";
 				$params_names.="\"".$attr."\", ";
 				$unknowns.="?, ";
 				$values[] = $_POST[$attr];
 			}
 		}
-		$update_query.="\"assoc_id\"=?;";
+		//no-op assignment closing the SET list, so it is never empty
+		$update_query.="\"assoc_id\"=EXCLUDED.\"assoc_id\"";
 		$params_names.="assoc_id";
 		$unknowns.="?";
 		$values[] = $assoc_id;
-		$sql = "INSERT INTO $table (".$params_names.") VALUES (".$unknowns.") ON DUPLICATE KEY UPDATE ".$update_query;
+		$sql = "INSERT INTO $table (".$params_names.") VALUES (".$unknowns.") ON CONFLICT (assoc_id) DO UPDATE SET ".$update_query;
 		$stm = $link->prepare($sql);
 		if ($stm === false) {
 		die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
 		}
-		if ($stm->execute(array_merge($values, $values)) == false) {
-			$errors= "Updating record in DB failed: ".print_r($stm->errorInfo(), true); 
+		if ($stm->execute($values) == false) {
+			$errors= "Updating record in DB failed: ".print_r($stm->errorInfo(), true);
 		}    else {
 			$info="Systems were modified";
 		}
