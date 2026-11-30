@@ -109,9 +109,10 @@ if ($action=="modify")
 		                        $sha512t256 = "";
 					$passwd = $_POST['passwd'];
 				} else if (get_settings_value("passwd_mode")==1) {
-					$ha1 = md5($uname.":".$domain.":".$_POST['passwd']);
-		                        $sha256 = hash("sha256", $uname.":".$domain.":".$_POST['passwd']);
-		                        $sha512t256 = hash("sha512/256", $uname.":".$domain.":".$_POST['passwd']);
+					$realm = ((get_settings_value("passwd_realm") ?? "") !== "") ? get_settings_value("passwd_realm") : $domain;
+					$ha1 = md5($uname.":".$realm.":".$_POST['passwd']);
+		                        $sha256 = hash("sha256", $uname.":".$realm.":".$_POST['passwd']);
+		                        $sha512t256 = hash("sha512/256", $uname.":".$realm.":".$_POST['passwd']);
 					$passwd = "";
 				}
                 
@@ -285,9 +286,10 @@ if ($action=="add_verify")
 		require("lib/".$page_id.".test.inc.php");
 		if ($form_valid) {
 			if (get_settings_value("passwd_mode")==1) {
-				$ha1 = md5($uname.":".$domain.":".$passwd);
-				$sha256 = hash("sha256", $uname.":".$domain.":".$passwd);
-				$sha512t256 = hash("sha512/256", $uname.":".$domain.":".$passwd);
+				$realm = ((get_settings_value("passwd_realm") ?? "") !== "") ? get_settings_value("passwd_realm") : $domain;
+				$ha1 = md5($uname.":".$realm.":".$passwd);
+				$sha256 = hash("sha256", $uname.":".$realm.":".$passwd);
+				$sha512t256 = hash("sha512/256", $uname.":".$realm.":".$passwd);
 				$passwd="";
 			} else {
 				$ha1 = "";

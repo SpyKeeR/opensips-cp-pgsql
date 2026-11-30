@@ -35,6 +35,13 @@ $config->user_management = array(
 		"tip"     => "Controls the way the SIP user password is going to be saved in the database",
 		"type"    => "dropdown",
 	),
+	"passwd_realm" => array(
+		"default" => "",
+		"name"    => "HA1 realm",
+		"type"    => "text",
+		"tip"     => "Realm used to compute the HA1 hashes in HA1 password mode. Empty: the user's domain, the usual layout. Set it when OpenSIPS challenges with one fixed realm that differs from the subscriber domain",
+		"opt"     => true
+	),
 	"user_format" => array(
 		"default" => NULL,
 		"name"    => "User Format Regex",
