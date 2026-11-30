@@ -26,6 +26,9 @@ function get_command_list($mi_url)
 	$message = mi_command( "which", NULL, $mi_url, $errors);
 
 	$cmds = array();
+	// no reply (box down, MI error): no command to list
+	if (!is_array($message))
+		$message = array();
 	for ($i=0;$i<count($message);$i++){
 		$cmds [] = $message[$i];
 	}

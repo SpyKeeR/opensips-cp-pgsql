@@ -60,7 +60,8 @@ if (!$_read_only)
  </tr>
  <?php
 
- $data_no=sizeof($_SESSION['mi_command']);
+ // the history keys only exist once a command has been run, and clear_history unsets them
+ $data_no=sizeof($_SESSION['mi_command'] ?? array());
  if ($data_no==0) echo('<tr><td colspan="2" class="rowEven" align="center"><br>'.$no_result.'<br><br></td></tr>');
  else {
  	$n=$data_no-1;
