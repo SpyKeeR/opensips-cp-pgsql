@@ -252,10 +252,7 @@ if ($action=="search")
 			$qvalues = array();
 			$search_groupid=$_SESSION['rules_search_groupid'];
 			if ($search_groupid!="") {
-				if ($config->db_driver == "mysql")
-					$sql_search.=" and groupid regexp ?";
-				else if ($config->db_driver == "pgsql")
-					$sql_search.=" and groupid ~* ?";
+				$sql_search.=" and groupid ~* ?";
 				$qvalues[] = dr_list_regex($search_groupid, ",;|");
 			}
 			$search_prefix=$_SESSION['rules_search_prefix'];
@@ -276,10 +273,7 @@ if ($action=="search")
 			}
 			$search_gwlist=$_SESSION['rules_search_gwlist'];
 			if ($search_gwlist!="") {
-				if ($config->db_driver == "mysql")
-					$sql_search.=" and gwlist regexp ?";
-				else if ($config->db_driver == "pgsql")
-					$sql_search.=" and gwlist ~* ?";
+				$sql_search.=" and gwlist ~* ?";
 				$qvalues[] = dr_list_regex($search_gwlist, ",;|", true);
 			}
 			$search_attrs=$_SESSION['rules_search_attrs'];

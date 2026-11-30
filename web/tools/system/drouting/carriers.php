@@ -251,10 +251,7 @@ if ($action=="disablecar"){
     $preg_exp2 = "'(,#".$del_id."(=[^,]+)?,)'";
 
     //remove Carriers from dr_rules
-    if ($config->db_driver == "mysql")
-        $sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist regexp ?";
-    else if ($config->db_driver == "pgsql")
-        $sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
+    $sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
 
     $stm = $link->prepare($sql);
     if ($stm === false) {
@@ -310,10 +307,7 @@ if ($action=="search")
 			$qvalues = array();
 			$search_gwlist=$_SESSION['carriers_search_gwlist'];
 			if ($search_gwlist!="") {
-				if ($config->db_driver == "mysql")
-					$sql_search.=" and gwlist regexp ?";
-				else if ($config->db_driver == "pgsql")
-					$sql_search.=" and gwlist ~* ?";
+				$sql_search.=" and gwlist ~* ?";
 				$qvalues[] = dr_list_regex($search_gwlist, ",", true);
 			}
 			$search_description=$_SESSION['carriers_search_description'];

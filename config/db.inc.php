@@ -23,8 +23,8 @@
  global $config;
  if (!isset($config)) $config = new stdClass();
 
- //database driver mysql or pgsql
- $config->db_driver = "mysql";
+ //database driver
+ $config->db_driver = "pgsql";
 
  //database host
  $config->db_host = "localhost";
@@ -44,6 +44,6 @@
  if (!empty($config->db_port) ) $config->db_host = $config->db_host . ";port=" . $config->db_port;
 
  //connection attributes, optional
- //$config->db_attr = array(PDO::MYSQL_ATTR_LOCAL_INFILE => true);
+ //$config->db_attr = array(PDO::ATTR_PERSISTENT => true);
  
 ?>

@@ -258,10 +258,7 @@ if ($action=="delete"){
 	$repl_regex2 = "'((^|,)".$del_id."(=[^,]+)?(,|$))'";
 
 	//remove GW from dr_rules
-	if ($config->db_driver == "mysql")
-		$sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist regexp ?";
-	else if ($config->db_driver == "pgsql")
-		$sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
+	$sql = "select ruleid,gwlist from ".get_settings_value("table_rules")." where gwlist ~* ?";
 
 	$stm = $link->prepare($sql);
 	if ($stm === false) {
@@ -286,10 +283,7 @@ if ($action=="delete"){
 	}
 
 	//remove GW from dr_carriers
-	if ($config->db_driver == "mysql")
-		$sql = "select carrierid,gwlist from ".get_settings_value("table_carriers")." where gwlist regexp ?";
-	else if ($config->db_driver == "pgsql")
-		$sql = "select carrierid,gwlist from ".get_settings_value("table_carriers")." where gwlist ~* ?";
+	$sql = "select carrierid,gwlist from ".get_settings_value("table_carriers")." where gwlist ~* ?";
 
 	$stm = $link->prepare($sql);
 	if ($stm === false) {

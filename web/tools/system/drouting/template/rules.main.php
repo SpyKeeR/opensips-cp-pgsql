@@ -42,13 +42,8 @@
  $sql_vals=array();
  $search_groupid=$_SESSION['rules_search_groupid'];
  if ($search_groupid!="") {
-			   if ($config->db_driver == "mysql" ) {
-	                           $sql_search.=" and groupid regexp ?";
-				   array_push( $sql_vals, dr_list_regex($search_groupid, ",;|"));
-			   } else if ($config->db_driver == "pgsql" ) {
-				   $sql_search.=" and groupid ~* ?";
-				   array_push( $sql_vals, dr_list_regex($search_groupid, ",;|"));
-			   }
+			   $sql_search.=" and groupid ~* ?";
+			   array_push( $sql_vals, dr_list_regex($search_groupid, ",;|"));
  }
  $search_prefix=$_SESSION['rules_search_prefix'];
  if ($search_prefix!="") {
@@ -68,13 +63,8 @@
  }
  $search_gwlist=$_SESSION['rules_search_gwlist'];
  if ($search_gwlist!="") {
-			if ($config->db_driver == "mysql" ) {
-                          $sql_search.=" and gwlist regexp ?";
-			  array_push( $sql_vals, dr_list_regex($search_gwlist, ",;|", true));
-			} else if ($config->db_driver == "pgsql" ) {
-                          $sql_search.=" and gwlist ~* ?";
-			  array_push( $sql_vals, dr_list_regex($search_gwlist, ",;|", true));
-			}
+			$sql_search.=" and gwlist ~* ?";
+			array_push( $sql_vals, dr_list_regex($search_gwlist, ",;|", true));
                          }
  $search_attrs=$_SESSION['rules_search_attrs'];
  if ($search_attrs!="") {

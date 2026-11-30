@@ -32,13 +32,8 @@
 
  $search_gwlist=$_SESSION['carriers_search_gwlist'];
  if ($search_gwlist!="") {
-			if ( $config->db_driver == "mysql" ) {
-                          $sql_search.=" and gwlist regexp ?";
-			  array_push( $sql_vals, dr_list_regex($search_gwlist, ",", true));
-			} else if ( $config->db_driver == "pgsql" ) {
-                          $sql_search.=" and gwlist ~* ?";
-			  array_push( $sql_vals, dr_list_regex($search_gwlist, ",", true));
-			}
+			$sql_search.=" and gwlist ~* ?";
+			array_push( $sql_vals, dr_list_regex($search_gwlist, ",", true));
  }
 
  $search_description=$_SESSION['carriers_search_description'];

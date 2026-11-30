@@ -7,7 +7,7 @@ What do you need for running OCP?
 
     A web server (this tutorial focuses only on Apache Web Server)
     PHP and some of it's extensions
-    A DB server (mysql/postgres/sqlite/oracle etc)
+    A PostgreSQL server (this fork targets PostgreSQL only)
 
 This tutorial assumes that your web directory is /var/www/html/ and the OCP files are located in /var/www/html/opensips-cp/ folder. Your web directory may depend on your Operating System or on the used web server.
 
@@ -60,8 +60,8 @@ Apache is going to need write permissions on some files / folders in the opensip
 
 You must have PHP installed and enabled in the web server. In order to do that you will have to install php and some of it's extensions.
 
-    for debian: apt-get install php php-gd php-mysql php-pear php-cli php-apcu
-    for redhat: yum install php php-gd php-mysql php-xmlrpc php-pear php-pecl-apc
+    for debian: apt-get install php php-gd php-pgsql php-pear php-cli php-apcu
+    for redhat: yum install php php-gd php-pgsql php-xmlrpc php-pear php-pecl-apc
 
 Do not forge to restart Apache after all the php changes!!!
 
@@ -87,8 +87,6 @@ Before trying to login into OCP, you must create the tables specific to OCP.
 
 From the opensips-cp/ folder run:
 
-	mysql -Dopensips -p < config/db_schema.mysql
-	or
 	psql -v ON_ERROR_STOP=1 -h host_name -U postgres_username -d opensips < config/db_schema.pgsql
 	
 

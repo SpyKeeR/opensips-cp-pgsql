@@ -25,7 +25,7 @@
 
 // define for each submenu item
  //database driver
-# $custom_config[$module_id][0]['db_driver'] 	= "mysql";
+# $custom_config[$module_id][0]['db_driver'] 	= "pgsql";
  //database host
 # $custom_config[$module_id][0]['db_host'] 		= "";
  //database user
