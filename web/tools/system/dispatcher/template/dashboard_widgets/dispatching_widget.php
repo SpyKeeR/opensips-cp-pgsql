@@ -96,7 +96,7 @@ class dispatching_widget extends widget
     if (($errors != null && count($errors) != 0) || $this->inactive > 0)
       $this->set_status(widget::STATUS_CRIT);
     else if ($this->probing > 0)
-      $this->set_status(STATUS_WARN);
+      $this->set_status(widget::STATUS_WARN);
   }
 
   function echo_content() {
