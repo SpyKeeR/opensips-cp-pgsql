@@ -89,7 +89,7 @@ From the opensips-cp/ folder run:
 
 	mysql -Dopensips -p < config/db_schema.mysql
 	or
-	psql -h host_name -U postgres_username -d opensips < config/db_schema.pgsql
+	psql -v ON_ERROR_STOP=1 -h host_name -U postgres_username -d opensips < config/db_schema.pgsql
 	
 
 This will create the OCP specific tables into the "opensips" database and add a first access user, the "admin" user with the "opensips" password.
