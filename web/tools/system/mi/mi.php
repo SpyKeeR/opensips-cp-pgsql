@@ -28,7 +28,9 @@ session_start();
 
 csrfguard_validate();
 
-if ($_GET['action']=="change_box" && !empty($_POST['box_val'])) {
+// a box is picked among the configured ones, never sent as a free MI URL
+if ($_GET['action']=="change_box" && !empty($_POST['box_val']) &&
+    array_key_exists($_POST['box_val'], inspect_config_mi())) {
 	$current_box=$_POST['box_val'];
 	$_SESSION['mi_current_box']=$current_box ;
 	unset($_SESSION['mi_command_list']);
@@ -44,7 +46,11 @@ get_priv("mi");
 if (empty($_SESSION['mi_command_list']))
 	get_command_list( $current_box );
 
-if ($_GET['action']=="execute")
+if ($_GET['action']=="execute" && $_SESSION['read_only'])
+{
+	echo "<font color='red'><b>User with Read-Only Rights</b></font>";
+}
+else if ($_GET['action']=="execute")
 {
 	$mi_func_exception = array (
 		"fs_subscribe" => array(1, "events"),
