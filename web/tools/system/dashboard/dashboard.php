@@ -342,7 +342,8 @@ if ($action == "clone_panel_verify") {
 	if(!$_SESSION['read_only']){
 		$panel_id = $_GET['panel_id'];
 
-		$sql = 'INSERT INTO '.$table.' () VALUES () ';
+		// RETURNING hands back the new id, so no max(id) is read afterwards
+		$sql = 'INSERT INTO '.$table.' DEFAULT VALUES RETURNING id';
 				$stm = $link->prepare($sql);
 		if ($stm === false) {
 			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
@@ -350,19 +351,8 @@ if ($action == "clone_panel_verify") {
 		if ($stm->execute( array()) == false) {
 			$errors= "Inserting record into DB failed: ".print_r($stm->errorInfo(), true);
 			$form_valid=false;
-		} 
-		
-		$sql = 'select max(id) from '.$table;
-				$stm = $link->prepare($sql);
-		if ($stm === false) {
-			die('Failed to issue query ['.$sql.'], error message : ' . print_r($link->errorInfo(), true));
 		}
-		if ($stm->execute( array()) == false) {
-			$errors= "DB operation failed: ".print_r($stm->errorInfo(), true);
-			$form_valid=false;
-		} 
-		$resultset = $stm->fetchAll(PDO::FETCH_ASSOC);
-		$latest_panel = $resultset[0]["max(id)"];
+		$latest_panel = $stm->fetchColumn(0);
 
 		$widget_contents = json_decode($_SESSION['config']['panels'][$panel_id]['content'], true);
 		foreach($widget_contents as $key => $widget_content) {
