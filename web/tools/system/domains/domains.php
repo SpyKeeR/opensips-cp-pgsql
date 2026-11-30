@@ -37,6 +37,12 @@ if (isset($_POST['action'])) $action=$_POST['action'];
 else if (isset($_GET['action'])) $action=$_GET['action'];
 else $action="";
 
+// read-only: look only, the template merely hides the buttons
+if ($_SESSION['read_only'] && $action != "") {
+	echo "<font color='red'><b>User with Read-Only Rights</b></font>";
+	$action = "";
+}
+
 $info="";
 $errors="";
 

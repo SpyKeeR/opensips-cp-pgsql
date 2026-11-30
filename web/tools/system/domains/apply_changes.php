@@ -24,6 +24,11 @@ require_once("../../../../config/session.inc.php");
 require("../../../common/mi_comm.php");
 require("../../../common/cfg_comm.php");
 session_load();
+
+if ($_SESSION['read_only']) {
+	echo "<font color='red'><b>User with Read-Only Rights</b></font>";
+	exit();
+}
 $command="domain_reload";
 
 ?>

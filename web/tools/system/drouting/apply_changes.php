@@ -26,6 +26,11 @@ require("../../../common/mi_comm.php");
 require("../../../common/cfg_comm.php");
 session_load();
 
+if ($_SESSION['read_only']) {
+	echo "<font color='red'><b>User with Read-Only Rights</b></font>";
+	exit();
+}
+
 $command="dr_reload";
 if (get_settings_value("routing_partition") && get_settings_value("routing_partition") != "")
 	$params = array("partition_name"=>get_settings_value("routing_partition"));

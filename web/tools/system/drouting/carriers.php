@@ -35,6 +35,12 @@
  else if (isset($_GET['action'])) $action=$_GET['action'];
       else $action="";
 
+ // read-only: look and search only, the templates merely hide the buttons
+ if ($_SESSION['read_only'] && !in_array($action, array("", "details", "search"), true)) {
+	echo "<font color='red'><b>User with Read-Only Rights</b></font>";
+	$action = "";
+ }
+
  if (isset($_GET['page'])) $_SESSION[$current_page]=$_GET['page'];
  else if (!isset($_SESSION[$current_page])) $_SESSION[$current_page]=1;
  
