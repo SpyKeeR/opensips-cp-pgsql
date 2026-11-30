@@ -53,6 +53,10 @@ function write2json($command, $params_array, $json_url, &$errors){
 	curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
 	curl_setopt($ch, CURLOPT_RETURNTRANSFER, TRUE);
 	curl_setopt($ch, CURLOPT_HEADER, FALSE);
+	// give up on a box that does not answer, instead of blocking the page
+	// (one MI call per dashboard widget): seconds, from config/globals.php
+	curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, isset($config->mi_connect_timeout) ? (int)$config->mi_connect_timeout : 3);
+	curl_setopt($ch, CURLOPT_TIMEOUT, isset($config->mi_timeout) ? (int)$config->mi_timeout : 5);
 	curl_setopt($ch, CURLOPT_HTTPHEADER, array(
 		'Content-Type: application/json',                                                                                
 		'Content-Length: ' . strlen($data_string))                                                                       

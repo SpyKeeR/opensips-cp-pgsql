@@ -38,4 +38,9 @@ $config->twoFactorDomain = "OpenSIPS CP"; // Can be set to null for automatic fe
 // $config->admin_passwd_mode to 0 or chyphered mode, by setting it to 1
 $config->admin_passwd_mode=1;
 
+// MI over HTTP (json boxes): connection and total timeouts, in seconds.
+// A box that does not answer would otherwise block every page that queries it.
+$config->mi_connect_timeout = 3;
+$config->mi_timeout = 5;
+
 ?>
