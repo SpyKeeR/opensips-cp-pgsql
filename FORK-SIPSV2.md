@@ -45,6 +45,7 @@ Décidé le 30 novembre 2026 : le panneau de SIPSv2 ne tourne que sur PostgreSQL
 | `docs(install)` | `psql -v ON_ERROR_STOP=1` pour charger le schéma | passe E du labo, à proposer à l'amont |
 | `Drop MySQL support` | branches `regexp` de `drouting`, `db_schema.mysql`, pilote par défaut, `INSTALL`, exemples des `db.inc.php` d'outil | passe E du labo (`35130220`) |
 | `fix(cdrviewer)` | widget CDR : une table CDR absente ou illisible ne fait plus tomber le tableau de bord | SIPSv2, à proposer à l'amont |
+| `fix(auth)` | `auth_index.php` lit `$config->twoFactorDomain`, et non `$conifg` : le domaine configuré n'était jamais pris en compte | passe F du labo (`bd9723fe`), à proposer à l'amont |
 
 ## Inventaire des passes du labo
 
@@ -75,7 +76,8 @@ Les passes A à H du labo, faites sur le `master` de l'amont de juillet et sauve
 | E, purge de MySQL | `35130220` | reportée |
 | F, `$search_attributes` de `rules.main.php` | `789139ef` | amont `cca51726` |
 | F, `$details_link`, système inconnu, `print $result` | `789139ef` | laissés : avertissements |
-| F, `$conifg`, `auth_login.php` | `bd9723fe` | laissés : double authentification non utilisée |
+| F, `$conifg` de `auth_index.php` | `bd9723fe` | reporté, `fix(auth)` |
+| F, `auth_login.php` (redirection, `execute($name)`) | `bd9723fe` | laissé : double authentification non utilisée |
 | F, `$value` au lieu de `$values`, CSS | `bd9723fe` | laissés : sans effet visible |
 | G, `$options[0][value]` | `2f4317fb` | amont `964e5cf2`, `ac8086e5` |
 | G, `STATUS_WARN`, `count(*)` avec `ORDER BY`, `write2json()`, `rtpproxy.main.php` | `2f4317fb` | reportés |
@@ -130,7 +132,7 @@ PostgreSQL 18.7 (binaires portables d'EnterpriseDB, signés), `standard_conformi
 - `tviewer/lib/data_loader.php` : mort, appelé nulle part.
 - Mots de passe du panneau en `md5(compte:mot de passe)`, sans sel. Aucune règle de longueur.
 - Renommer un compte sans retaper son mot de passe le rend inutilisable : l'empreinte reste calculée sur l'ancien nom.
-- Double authentification : la page d'inscription fait afficher le QR code par `api.qrserver.com`, à qui le navigateur envoie le secret TOTP ; `auth_index.php` lit `$conifg` ; `auth_login.php` ne mène jamais au tableau de bord. À ne pas activer en l'état.
+- Double authentification : la page d'inscription fait afficher le QR code par `api.qrserver.com`, à qui le navigateur envoie le secret TOTP ; `auth_login.php` ne mène jamais au tableau de bord. À ne pas activer en l'état.
 - Session expirée : le panneau renvoie vers `/cp/index.php`, chemin de l'amont. Une redirection d'Apache suffit.
 - Les pages écrivent de nombreux avertissements `Undefined array key` et de propriétés dynamiques, sans effet.
 
