@@ -64,9 +64,7 @@ if (!$_SESSION['read_only']) {
 			    <input type="submit" name="add" disabled=true value="<?=$button?>" class="formButton">&nbsp;&nbsp;&nbsp;
 			    <?php if ($action=="edit") {?>
 			    <?php print_back_input(); ?>
-			    <?php } else { ?>
-  			    <input onclick="apply_changes()" name="reload" class="formButton" value="Reload on Server" type="button"/>
-			    <?php } ?>
+			    <?php } /* SIPSv2: no Reload on Server, the TRUNK does not load the domain module */ ?>
 			</td>
 		</tr>
 		</table>
