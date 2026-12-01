@@ -22,8 +22,11 @@
 
 require("../../../common/forms.php");
 
-form_generate_input_text("SIP Domain", "A SIP Domain to be considered local by OpenSIPS - can be an IP or a FQDN",
-	"domain", "n", $domain_form['domain'], 64, "^(([0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3})|(([A-Za-z0-9-]+\\.)+[a-zA-Z]+))$");
+/* SIPSv2: the domain table is the list of clients read by user_management, not
+ * the local domains of OpenSIPS (the TRUNK does not load the domain module).
+ * A domain is the client short name, as in client= of its contract. */
+form_generate_input_text("SIP Domain", "Client short name, as in client= of its contract: lowercase letters, digits and dashes",
+	"domain", "n", $domain_form['domain'], 64, "^[a-z0-9-]+$");
 if ($has_attrs) {
 	form_generate_input_text("Attributes", "Attributes assigned to the domain",
 		"attrs", "y", $domain_form['attrs'], 128, get_settings_value("attributes_regex"));

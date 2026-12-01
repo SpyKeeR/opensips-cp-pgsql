@@ -47,6 +47,7 @@ Décidé le 30 novembre 2026 : le panneau de SIPSv2 ne tourne que sur PostgreSQL
 | `fix(cdrviewer)` | widget CDR : une table CDR absente ou illisible ne fait plus tomber le tableau de bord | SIPSv2, à proposer à l'amont |
 | `fix(auth)` | `auth_index.php` lit `$config->twoFactorDomain`, et non `$conifg` : le domaine configuré n'était jamais pris en compte | passe F du labo (`bd9723fe`), à proposer à l'amont |
 | `fix(drouting)` | contrats des transporteurs : `carriers.test.inc.php` relit le champ `attrs` du formulaire, perdu au retrait d'`extract` (amont `02bdd739`). Sans lui, chaque ajout ou modification d'un transporteur enregistrait des attributs vides, et toute `validation_regexp` refusait chaque transporteur. Le doublon se cherche par `carrierid`, et non plus par la liste des passerelles | PP2, E06 D, à proposer à l'amont : même défaut sur `9.3.6` et sur `master` au 5 novembre |
+| `feat(domains)` | le champ du domaine prend le nom court d'un client, `^[a-z0-9-]+$`, et non plus une adresse IP ou un FQDN. Dans SIPSv2, la table `domain` est la liste des clients que propose `user_management`, et le `domain` d'un compte nomme son client : le TRUNK le compare au `client=` du contrat. OpenSIPS ne lit pas cette table, le TRUNK ne charge pas le module `domain` | PP2, E06 D4, propre à SIPSv2 |
 
 ## Inventaire des passes du labo
 
@@ -121,6 +122,7 @@ Le banc du 30 novembre, avec `fix(drouting)`.
 
 - `drouting`, `addresses`, `domains` et `user_management` : un client entier écrit, rechargé, appelé, modifié et retiré par le panneau, sous un compte en lecture et écriture. Sans `fix(drouting)`, les attributs saisis pour un transporteur se perdaient, à l'ajout comme à la modification.
 - `user_management`, mode `HA1` avec `passwd_realm` : `ha1`, `ha1_sha256` et `ha1_sha512t256` écrits, `password` vide, et le compte passe le défi d'OpenSIPS.
+- Limite de ce banc : les formulaires y étaient postés sans navigateur, et leurs contrôles en JavaScript n'y étaient pas éprouvés. Le domaine `gamma`, accepté au banc, est refusé par le navigateur sans `feat(domains)` (PP2, E06 D4).
 
 ## Éprouvé en PP2, le 1er décembre
 
@@ -149,6 +151,7 @@ Le TRUNK de PP2, sous Apache, avec la MI d'OpenSIPS 3.6.10, au commit `02039fb7`
 - `siptrace` : `REGEXP`, propre à MySQL.
 - `drouting` : la `validation_regexp` des attributs des règles ne s'applique nulle part, leur formulaire n'en lit que `display_name` et `add_prefill_value`. En mode `None`, passerelles, transporteurs et règles n'ont pas de champ d'attributs, et chaque modification enregistre des attributs vides : garder `Input` dès qu'un attribut compte.
 - Pagination : `OFFSET` après le `;` (boxes, systèmes, `db_config`), clauses dans le désordre (`alias_management`). Suppression sans socket de rtpengine et rtpproxy : `LIKE %`. Défauts aussi sous MySQL.
+- `domains` : le format du domaine ne se vérifie que dans le navigateur. `domains.php` enregistre ce qu'il reçoit.
 - `main.php` ne retrouve jamais la dernière page de l'outil : séparateur `/` manquant.
 - `tviewer/lib/data_loader.php` : mort, appelé nulle part.
 - Mots de passe du panneau en `md5(compte:mot de passe)`, sans sel. Aucune règle de longueur.
