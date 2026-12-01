@@ -46,6 +46,7 @@ Décidé le 30 novembre 2026 : le panneau de SIPSv2 ne tourne que sur PostgreSQL
 | `Drop MySQL support` | branches `regexp` de `drouting`, `db_schema.mysql`, pilote par défaut, `INSTALL`, exemples des `db.inc.php` d'outil | passe E du labo (`35130220`) |
 | `fix(cdrviewer)` | widget CDR : une table CDR absente ou illisible ne fait plus tomber le tableau de bord | SIPSv2, à proposer à l'amont |
 | `fix(auth)` | `auth_index.php` lit `$config->twoFactorDomain`, et non `$conifg` : le domaine configuré n'était jamais pris en compte | passe F du labo (`bd9723fe`), à proposer à l'amont |
+| `fix(drouting)` | contrats des transporteurs : `carriers.test.inc.php` relit le champ `attrs` du formulaire, perdu au retrait d'`extract` (amont `02bdd739`). Sans lui, chaque ajout ou modification d'un transporteur enregistrait des attributs vides, et toute `validation_regexp` refusait chaque transporteur. Le doublon se cherche par `carrierid`, et non plus par la liste des passerelles | PP2, E06 D, à proposer à l'amont : même défaut sur `9.3.6` et sur `master` au 5 novembre |
 
 ## Inventaire des passes du labo
 
@@ -114,10 +115,29 @@ PostgreSQL 18.7 (binaires portables d'EnterpriseDB, signés), `standard_conformi
 - `php -l` : 500 fichiers, sans erreur.
 - Non éprouvé : les pages sous Apache, avec la MI et une session.
 
+## Éprouvé au banc, le 1er décembre
+
+Le banc du 30 novembre, avec `fix(drouting)`.
+
+- `drouting`, `addresses`, `domains` et `user_management` : un client entier écrit, rechargé, appelé, modifié et retiré par le panneau, sous un compte en lecture et écriture. Sans `fix(drouting)`, les attributs saisis pour un transporteur se perdaient, à l'ajout comme à la modification.
+- `user_management`, mode `HA1` avec `passwd_realm` : `ha1`, `ha1_sha256` et `ha1_sha512t256` écrits, `password` vide, et le compte passe le défi d'OpenSIPS.
+
+## Éprouvé en PP2, le 1er décembre
+
+Le TRUNK de PP2, sous Apache, avec la MI d'OpenSIPS 3.6.10, au commit `02039fb7`.
+
+- Tableau de bord : la page et ses widgets, sans erreur. Panneaux créés, clonés, déplacés, retirés.
+- Recherche des règles de `drouting` : trouvées malgré la casse.
+- Outil MI : `version` dans une session neuve, historique vide. Box enregistrée vers un port muet, puis rendue : la page tient, mais aucun message d'échec ne s'affiche, à relire.
+- Comptes : un compte qui a tous les outils en lecture seule ne lance aucune commande MI (`User with Read-Only Rights`), n'a aucun bouton d'ajout dans `drouting` et n'atteint pas `List Admins`. Un compte dont les outils sont listés arrive sur le tableau de bord.
+- Journal d'accès : le compte connecté, et le compte essayé à la connexion.
+- Journal d'erreurs du parcours : des avertissements seulement, aucune `Fatal error`, `PDOException` ni `TypeError`.
+
 ## Au déploiement
 
 - `config/db_schema.pgsql` n'a pas changé depuis le commit de documentation du bundle : aucune migration. Pour une base neuve seulement : `psql -v ON_ERROR_STOP=1 -h <hôte> -U <compte> -d opensips < config/db_schema.pgsql`.
-- Outils dont la table n'existe pas sur le TRUNK, à désactiver dans `config/modules.inc.php` : `callcenter`, `clusterer`, `config`, `dispatcher`, `domains`, `loadbalancer`, `rtpengine`, `siptrace`, `smpp`, `sockets_mgm`, `tcp_mgm`, `tls_mgm`. `user_management` attend la table `domain` (E06, partie D).
+- Outils dont la table n'existe pas sur le TRUNK, à désactiver dans `config/modules.inc.php` : `callcenter`, `clusterer`, `config`, `dispatcher`, `loadbalancer`, `rtpengine`, `siptrace`, `smpp`, `sockets_mgm`, `tcp_mgm`, `tls_mgm`.
+- `user_management` attend quatre tables d'OpenSIPS que le TRUNK n'a pas : `domain`, sa liste des domaines, que tient l'outil `domains`, `location`, jointe à la liste des comptes, `dbaliases` et `grp`, vidées à chaque suppression d'un compte. Sans elles, la suppression aboutit, puis la page tombe en erreur fatale. Elles viennent des scripts PostgreSQL de l'étiquette `3.6.10` d'OpenSIPS, et les modules du TRUNK n'en lisent aucune (E06, D1 et D2).
 - Le widget CDR du tableau de bord par défaut lit la table du réglage `cdr_table` de `cdrviewer` (`acc` par défaut) ; sans elle, il affiche « n/a ».
 - Les actions « Delete Matching » ignorent la casse, comme sous MySQL (`drouting`, `address`, `group_management`, rtpengine, rtpproxy).
 
@@ -127,6 +147,7 @@ PostgreSQL 18.7 (binaires portables d'EnterpriseDB, signés), `standard_conformi
 - Bouton Export de `cdrviewer` sans effet : `$export` n'est jamais affecté. Derrière lui, `like "%…%"` est à lier en paramètre.
 - « Delete Address » filtré par port : lit `$port`, jamais affecté ; le filtre est ignoré.
 - `siptrace` : `REGEXP`, propre à MySQL.
+- `drouting` : la `validation_regexp` des attributs des règles ne s'applique nulle part, leur formulaire n'en lit que `display_name` et `add_prefill_value`. En mode `None`, passerelles, transporteurs et règles n'ont pas de champ d'attributs, et chaque modification enregistre des attributs vides : garder `Input` dès qu'un attribut compte.
 - Pagination : `OFFSET` après le `;` (boxes, systèmes, `db_config`), clauses dans le désordre (`alias_management`). Suppression sans socket de rtpengine et rtpproxy : `LIKE %`. Défauts aussi sous MySQL.
 - `main.php` ne retrouve jamais la dernière page de l'outil : séparateur `/` manquant.
 - `tviewer/lib/data_loader.php` : mort, appelé nulle part.
@@ -138,6 +159,6 @@ PostgreSQL 18.7 (binaires portables d'EnterpriseDB, signés), `standard_conformi
 
 ## À faire
 
-- Éprouver en PP2, sous Apache avec la MI : tableau de bord et panneaux, réglage `passwd_realm` enregistré deux fois, boxes, recherche `drouting` en casse différente, outil MI sur une session neuve et une boîte arrêtée, connexion d'un compte dont les outils sont listés.
+- Éprouver en PP2 le réglage `passwd_realm` enregistré deux fois, et un client entier par le panneau (E06, partie D). Relire le message de l'outil MI quand la boîte ne répond pas.
 - Proposer à l'amont les correctifs marqués « à proposer », sur `9.3.6` et sur `master`.
 - Au passage d'OpenSIPS en 4.0 : un nouveau `main` sur `master` (ou `9.4.0`) de l'amont, et une ligne `9.3.6` pour l'existant.

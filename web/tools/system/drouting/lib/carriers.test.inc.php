@@ -26,6 +26,7 @@
   $useonlyfirst = $_POST['useonlyfirst'];
   $state = $_POST['state'];
   $description = $_POST['description'];
+  $attrs = $_POST['attrs'] ?? "";
 
   $form_valid=true;
   if ($form_valid)
@@ -44,7 +45,7 @@
 	  if ($stm===FALSE) {
 		  die('Failed to issue query ['.$sql.'], error message : ' . $link->errorInfo()[2]);
 	  }
-	  $stm->execute( array($gwlist) );
+	  $stm->execute( array($carrierid) );
 	  $data_rows = $stm->fetchColumn(0);
 	  if (($data_rows>0))
 	  {
