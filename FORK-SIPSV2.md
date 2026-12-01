@@ -137,6 +137,13 @@ Le TRUNK de PP2, sous Apache, avec la MI d'OpenSIPS 3.6.10, au commit `02039fb7`
 - Journal d'accès : le compte connecté, et le compte essayé à la connexion.
 - Journal d'erreurs du parcours : des avertissements seulement, aucune `Fatal error`, `PDOException` ni `TypeError`.
 
+Partie D de E06, au commit `669a4350`, sous un compte d'exploitation :
+
+- Un client entier, `gamma`, écrit par le panneau, rechargé, appelé, modifié puis retiré une ligne à la fois. Ses canaux passés de 2 à 1 valent sans redémarrage : le deuxième appel reçoit `486`. Rien de lui ne reste en base.
+- `user_management` en mode `HA1` avec `passwd_realm`, enregistré deux fois : une seule ligne dans `ocp_tools_config`, et le compte passe le défi du TRUNK.
+- `domains` : un nom court refusé par le navigateur avant `feat(domains)`, accepté après.
+- `dialog` : liste, détail et profils conformes. `Stop Call` menait à une page introuvable : `fix(dialog)`, à rejouer.
+
 ## Au déploiement
 
 - `config/db_schema.pgsql` n'a pas changé depuis le commit de documentation du bundle : aucune migration. Pour une base neuve seulement : `psql -v ON_ERROR_STOP=1 -h <hôte> -U <compte> -d opensips < config/db_schema.pgsql`.
@@ -164,6 +171,6 @@ Le TRUNK de PP2, sous Apache, avec la MI d'OpenSIPS 3.6.10, au commit `02039fb7`
 
 ## À faire
 
-- Éprouver en PP2 le réglage `passwd_realm` enregistré deux fois, et un client entier par le panneau (E06, partie D). Relire le message de l'outil MI quand la boîte ne répond pas.
+- Rejouer en PP2 `Stop Call` après `fix(dialog)` (E06, D7). Relire le message de l'outil MI quand la boîte ne répond pas.
 - Proposer à l'amont les correctifs marqués « à proposer », sur `9.3.6` et sur `master`.
 - Au passage d'OpenSIPS en 4.0 : un nouveau `main` sur `master` (ou `9.4.0`) de l'amont, et une ligne `9.3.6` pour l'existant.
