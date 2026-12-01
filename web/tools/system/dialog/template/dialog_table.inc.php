@@ -23,6 +23,7 @@
 $state_values = array(1 => "Unconfirmed Call", 2 => "Early Call", 3 => "Confirmed Not Acknoledged Call", 4 => "Confirmed Call", 5 => "Deleted Call");
 
 function display_dialog_table($message){
+	global $page_name, $state_values;
 
 	unset($entry);
 
